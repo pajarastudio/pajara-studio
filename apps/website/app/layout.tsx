@@ -4,8 +4,22 @@ import Script from "next/script";
 import "./globals.css";
 import Analytics from "./analytics";
 
+const siteUrl = "https://pajara-website.pajarastd.workers.dev";
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Pajara Studio",
+  alternateName: "Pajara",
+  url: `${siteUrl}/`,
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://pajara-website.pajarastd.workers.dev"),
+  metadataBase: new URL(siteUrl),
+
+  alternates: {
+    canonical: "/",
+  },
 
   verification: {
     google: "bf5igmY7oAVkRVqJ0qISDIzdQidiyKJWV3qoK739u90",
@@ -58,7 +72,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "id_ID",
-    url: "https://pajara-website.pajarastd.workers.dev",
+    url: siteUrl,
     siteName: "Pajara Studio",
     title: "Jasa Desain Grafis & Branding | Pajara Studio",
     description:
@@ -84,9 +98,19 @@ export const metadata: Metadata = {
   },
 
   icons: {
-    icon: "/755809946_17926162029385149_3739923509439876817_n.jpg",
-    apple:
-      "/755809946_17926162029385149_3739923509439876817_n.jpg",
+    icon: [
+      {
+        url: "/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        url: "/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+      },
+    ],
+    apple: "/icon-192.png",
   },
 };
 
@@ -98,6 +122,14 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body>
+        <Script
+          id="pajara-website-schema"
+          type="application/ld+json"
+          strategy="beforeInteractive"
+        >
+          {JSON.stringify(websiteSchema)}
+        </Script>
+
         <Analytics />
         {children}
 
