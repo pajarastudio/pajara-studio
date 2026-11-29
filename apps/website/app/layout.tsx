@@ -6,6 +6,8 @@ import Analytics from "./analytics";
 
 const siteUrl = "https://pajara-website.pajarastd.workers.dev";
 
+const logo = "/755809946_17926162029385149_3739923509439876817_n.jpg";
+
 const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -79,7 +81,7 @@ export const metadata: Metadata = {
       "Studio desain grafis dari Tanah Pasundan yang menyediakan layanan logo, branding, desain promosi, social media, banner, kemasan, dan menu.",
     images: [
       {
-        url: "/755809946_17926162029385149_3739923509439876817_n.jpg",
+        url: logo,
         width: 1200,
         height: 1200,
         alt: "Logo Pajara Studio",
@@ -92,25 +94,22 @@ export const metadata: Metadata = {
     title: "Jasa Desain Grafis & Branding | Pajara Studio",
     description:
       "Studio desain grafis dari Tanah Pasundan. Identitas visual dan desain yang punya arah.",
-    images: [
-      "/755809946_17926162029385149_3739923509439876817_n.jpg",
-    ],
+    images: [logo],
   },
 
   icons: {
     icon: [
       {
-        url: "/icon-192.png",
-        sizes: "192x192",
-        type: "image/png",
-      },
-      {
-        url: "/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
+        url: logo,
+        type: "image/jpeg",
       },
     ],
-    apple: "/icon-192.png",
+    apple: [
+      {
+        url: logo,
+        type: "image/jpeg",
+      },
+    ],
   },
 };
 
