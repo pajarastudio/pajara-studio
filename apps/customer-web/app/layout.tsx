@@ -6,6 +6,7 @@ import CustomerNavigation from "./components/CustomerNavigation";
 import GlobalCustomerLoading from "./components/GlobalCustomerLoading";
 
 const siteUrl = "https://pajara-customer.pajarastd.workers.dev";
+
 const logo =
   "/755809946_17926162029385149_3739923509439876817_n.jpg";
 
@@ -31,6 +32,10 @@ export const metadata: Metadata = {
   applicationName: "Pajara Studio",
   creator: "Pajara Studio",
   publisher: "Pajara Studio",
+
+  verification: {
+    google: "bf5igmY7oAVkRVqJ0qISDIzdQidiyKJWV3qoK739u90",
+  },
 
   alternates: {
     canonical: "/",
