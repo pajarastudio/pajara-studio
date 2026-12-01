@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Layanan Berlangganan | Pajara Studio",
+  title: "Layanan Berlangganan",
   description: "Kelola paket dan layanan berlangganan Pajara Studio.",
   robots: {
     index: false,
