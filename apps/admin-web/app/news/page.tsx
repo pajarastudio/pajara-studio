@@ -10,6 +10,9 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
 
+const BUCKET = "pajara-news-covers";
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
 const C = {
   bg: "#F7F4EE",
   green: "#214D32",
@@ -86,6 +89,7 @@ export default function NewsAdminPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [articles, setArticles] = useState<Article[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -137,17 +141,13 @@ export default function NewsAdminPage() {
     ]);
 
     if (articleResult.error) {
-      setError(
-        "Artikel gagal dimuat: " + articleResult.error.message
-      );
+      setError("Artikel gagal dimuat: " + articleResult.error.message);
     } else {
       setArticles((articleResult.data || []) as Article[]);
     }
 
     if (categoryResult.error) {
-      setError(
-        "Kategori gagal dimuat: " + categoryResult.error.message
-      );
+      setError("Kategori gagal dimuat: " + categoryResult.error.message);
     } else {
       setCategories((categoryResult.data || []) as Category[]);
     }
@@ -197,6 +197,97 @@ export default function NewsAdminPage() {
     });
   };
 
+  // Upload gambar sampul ke Supabase Storage
+  const handleCoverUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    setError("");
+    setMessage("");
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Format gambar harus JPG, PNG, atau WebP.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      setError("Ukuran gambar maksimal 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    const extensionMap: Record<string, string> = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+    };
+
+    const extension = extensionMap[file.type];
+
+    setUploading(true);
+
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
+      }
+
+      const fileName = `${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2)}.${extension}`;
+
+      const filePath = `covers/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET)
+        .upload(filePath, file, {
+          cacheControl: "3600",
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { data: publicData } = supabase.storage
+        .from(BUCKET)
+        .getPublicUrl(filePath);
+
+      if (!publicData.publicUrl) {
+        throw new Error("URL gambar gagal dibuat.");
+      }
+
+      updateField("cover_image", publicData.publicUrl);
+
+      setMessage("Gambar sampul berhasil diunggah.");
+    } catch (uploadError) {
+      const errorMessage =
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Terjadi kesalahan saat mengunggah gambar.";
+
+      setError("Upload gambar gagal: " + errorMessage);
+    } finally {
+      setUploading(false);
+      event.target.value = "";
+    }
+  };
+
   const saveArticle = async (
     targetStatus: "draft" | "published"
   ) => {
@@ -210,6 +301,11 @@ export default function NewsAdminPage() {
 
     if (!form.content.trim()) {
       setError("Isi artikel wajib diisi.");
+      return;
+    }
+
+    if (uploading) {
+      setError("Tunggu sampai upload gambar selesai.");
       return;
     }
 
@@ -235,7 +331,10 @@ export default function NewsAdminPage() {
     const { data: existing } = await supabase
       .from("news_articles")
       .select("published_at")
-      .eq("id", editingId || "00000000-0000-0000-0000-000000000000")
+      .eq(
+        "id",
+        editingId || "00000000-0000-0000-0000-000000000000"
+      )
       .maybeSingle();
 
     const payload = {
@@ -259,7 +358,9 @@ export default function NewsAdminPage() {
           .from("news_articles")
           .update(payload)
           .eq("id", editingId)
-      : await supabase.from("news_articles").insert(payload);
+      : await supabase
+          .from("news_articles")
+          .insert(payload);
 
     if (result.error) {
       setError("Gagal menyimpan artikel: " + result.error.message);
@@ -272,6 +373,7 @@ export default function NewsAdminPage() {
         ? "Artikel berhasil diterbitkan."
         : "Draf artikel berhasil disimpan."
     );
+
     setEditorOpen(false);
     setSaving(false);
     await loadData();
@@ -479,7 +581,50 @@ export default function NewsAdminPage() {
               ))}
             </select>
 
-            <label style={styles.label}>URL Gambar Sampul</label>
+            <label style={styles.label}>Gambar Sampul Artikel</label>
+
+            <div style={styles.uploadBox}>
+              {form.cover_image ? (
+                <img
+                  src={form.cover_image}
+                  alt="Preview sampul artikel"
+                  style={styles.coverPreview}
+                />
+              ) : (
+                <div style={styles.uploadPlaceholder}>
+                  <span style={styles.uploadIcon}>＋</span>
+                  <span>Belum ada gambar sampul</span>
+                </div>
+              )}
+
+              <label style={styles.uploadButton}>
+                {uploading ? "Mengunggah gambar..." : "Upload Gambar"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => void handleCoverUpload(e)}
+                  disabled={uploading || saving}
+                  style={styles.fileInput}
+                />
+              </label>
+
+              <p style={styles.hint}>
+                JPG, PNG, atau WebP · Maksimal 5 MB.
+              </p>
+
+              {form.cover_image && (
+                <button
+                  type="button"
+                  onClick={() => updateField("cover_image", "")}
+                  style={styles.removeCoverButton}
+                  disabled={uploading || saving}
+                >
+                  Hapus pilihan sampul
+                </button>
+              )}
+            </div>
+
+            <label style={styles.label}>URL Gambar Sampul (Opsional)</label>
             <input
               value={form.cover_image}
               onChange={(e) =>
@@ -489,8 +634,7 @@ export default function NewsAdminPage() {
               style={styles.input}
             />
             <p style={styles.hint}>
-              Unggah gambar dan integrasi penyimpanan akan kita kerjakan
-              pada tahap berikutnya.
+              Bisa upload langsung atau memasukkan URL gambar secara manual.
             </p>
 
             <label style={styles.label}>Ringkasan Artikel</label>
@@ -514,15 +658,16 @@ export default function NewsAdminPage() {
             <div style={styles.editorActions}>
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || uploading}
                 onClick={() => void saveArticle("draft")}
                 style={styles.secondaryButton}
               >
                 {saving ? "Menyimpan..." : "Simpan Draf"}
               </button>
+
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || uploading}
                 onClick={() => void saveArticle("published")}
                 style={styles.primaryButton}
               >
@@ -873,7 +1018,72 @@ const styles: Record<string, React.CSSProperties> = {
     resize: "vertical",
     outlineColor: C.green2,
   },
-  hint: { margin: "6px 0 0", color: C.muted, fontSize: 11 },
+  hint: {
+    margin: "6px 0 0",
+    color: C.muted,
+    fontSize: 11,
+    lineHeight: 1.6,
+  },
+  uploadBox: {
+    border: `1px dashed ${C.border}`,
+    borderRadius: 14,
+    padding: 14,
+    background: "#FFFEFC",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  coverPreview: {
+    display: "block",
+    width: "100%",
+    maxWidth: 480,
+    aspectRatio: "16 / 9",
+    objectFit: "cover",
+    borderRadius: 11,
+    background: C.bg,
+  },
+  uploadPlaceholder: {
+    width: "100%",
+    minHeight: 130,
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 11,
+    background: C.bg,
+    color: C.muted,
+    fontSize: 12,
+  },
+  uploadIcon: {
+    fontSize: 28,
+    color: C.green,
+  },
+  uploadButton: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    background: C.green,
+    color: C.white,
+    padding: "11px 16px",
+    fontSize: 12,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  fileInput: {
+    display: "none",
+  },
+  removeCoverButton: {
+    border: `1px solid ${C.border}`,
+    background: C.white,
+    color: C.red,
+    borderRadius: 9,
+    padding: "8px 12px",
+    fontSize: 11,
+    cursor: "pointer",
+  },
   editorActions: {
     display: "flex",
     justifyContent: "flex-end",
@@ -948,7 +1158,11 @@ const styles: Record<string, React.CSSProperties> = {
     fontFamily: "Georgia, serif",
     fontSize: 21,
   },
-  articleList: { display: "flex", flexDirection: "column", gap: 12 },
+  articleList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+  },
   articleCard: {
     padding: 14,
     border: `1px solid ${C.border}`,
