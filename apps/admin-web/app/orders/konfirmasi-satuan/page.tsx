@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -29,6 +28,30 @@ type Payment = {
   proof_url?: string;
   proof_name?: string;
 };
+
+function normalizePaymentType(type: string | null) {
+  return (type || "").toLowerCase().trim().replace(/[\s-]+/g, "_");
+}
+
+function isDpPayment(type: string | null) {
+  const value = normalizePaymentType(type);
+  return value === "dp" || value === "down_payment";
+}
+
+function isSettlementPayment(type: string | null) {
+  const value = normalizePaymentType(type);
+
+  return [
+    "pelunasan",
+    "settlement",
+    "remaining_payment",
+    "sisa_pembayaran",
+  ].includes(value);
+}
+
+function isSingleOrderPayment(type: string | null) {
+  return isDpPayment(type) || isSettlementPayment(type);
+}
 
 export default function SinglePaymentConfirmationPage() {
   const router = useRouter();
@@ -88,7 +111,9 @@ export default function SinglePaymentConfirmationPage() {
 
       if (paymentError) throw paymentError;
 
-      const rows = paymentData || [];
+      const rows = (paymentData || []).filter((payment) =>
+        isSingleOrderPayment(payment.payment_type)
+      );
 
       const orderIds = [
         ...new Set(rows.map((payment) => payment.order_id).filter(Boolean)),
@@ -133,11 +158,13 @@ export default function SinglePaymentConfirmationPage() {
           let proofUrl = "";
 
           if (file?.file_path) {
-            const { data } = await supabase.storage
+            const { data, error: signedUrlError } = await supabase.storage
               .from("pajara-files")
               .createSignedUrl(file.file_path, 3600);
 
-            proofUrl = data?.signedUrl || "";
+            if (!signedUrlError) {
+              proofUrl = data?.signedUrl || "";
+            }
           }
 
           return {
@@ -192,6 +219,35 @@ export default function SinglePaymentConfirmationPage() {
         throw new Error("Sesi admin tidak ditemukan.");
       }
 
+      const isDp = isDpPayment(payment.payment_type);
+      const isSettlement = isSettlementPayment(payment.payment_type);
+
+      if (!isDp && !isSettlement) {
+        throw new Error(
+          "Jenis pembayaran tidak valid untuk konfirmasi satuan."
+        );
+      }
+
+      if (status === "verified" && isSettlement) {
+        const { data: dpPayments, error: dpError } = await supabase
+          .from("payments")
+          .select("id, status, payment_type")
+          .eq("order_id", payment.order_id);
+
+        if (dpError) throw dpError;
+
+        const hasVerifiedDp = (dpPayments || []).some(
+          (item) =>
+            isDpPayment(item.payment_type) && item.status === "verified"
+        );
+
+        if (!hasVerifiedDp) {
+          throw new Error(
+            "DP harus diverifikasi terlebih dahulu sebelum pelunasan."
+          );
+        }
+      }
+
       const { data: updatedPayment, error: paymentError } = await supabase
         .from("payments")
         .update({
@@ -214,23 +270,20 @@ export default function SinglePaymentConfirmationPage() {
       }
 
       if (status === "verified") {
-        const paymentType = (payment.payment_type || "").toLowerCase();
-        const isDp =
-          paymentType.includes("dp") ||
-          paymentType.includes("down");
-
-        if (!isDp) {
+        if (isSettlement) {
           const { error: orderError } = await supabase
             .from("orders")
             .update({ status: "completed" })
-            .eq("id", payment.order_id);
+            .eq("id", payment.order_id)
+            .eq("status", "waiting_payment");
 
           if (orderError) throw orderError;
         } else if (payment.order_status === "waiting_dp") {
           const { error: orderError } = await supabase
             .from("orders")
             .update({ status: "processing" })
-            .eq("id", payment.order_id);
+            .eq("id", payment.order_id)
+            .eq("status", "waiting_dp");
 
           if (orderError) throw orderError;
         }
@@ -270,13 +323,9 @@ export default function SinglePaymentConfirmationPage() {
   }
 
   function getPaymentType(type: string | null) {
-    const value = (type || "").toLowerCase();
-
-    if (value.includes("dp") || value.includes("down")) {
-      return "Pembayaran DP";
-    }
-
-    return "Pelunasan";
+    if (isDpPayment(type)) return "Pembayaran DP";
+    if (isSettlementPayment(type)) return "Pelunasan";
+    return "Jenis Pembayaran Tidak Dikenal";
   }
 
   const filteredPayments = payments.filter((payment) =>
@@ -292,9 +341,11 @@ export default function SinglePaymentConfirmationPage() {
       <div className="mx-auto max-w-6xl">
         <header className="relative mb-7 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#214d32] via-[#2f6b45] to-[#365f43] p-5 text-white shadow-[0_12px_32px_rgba(33,77,50,0.15)] sm:p-8">
           <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border border-white/10" />
+          <div className="pointer-events-none absolute -bottom-24 right-24 h-40 w-40 rounded-full border border-white/10" />
 
           <div className="relative">
             <button
+              type="button"
               onClick={() => router.push("/orders")}
               className="mb-5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20"
             >
@@ -486,9 +537,7 @@ export default function SinglePaymentConfirmationPage() {
 
                     {payment.notes && (
                       <div>
-                        <p className="text-xs text-gray-400">
-                          Catatan
-                        </p>
+                        <p className="text-xs text-gray-400">Catatan</p>
                         <p className="mt-1 text-sm text-gray-700">
                           {payment.notes}
                         </p>
@@ -514,9 +563,7 @@ export default function SinglePaymentConfirmationPage() {
                   {payment.status === "pending" && (
                     <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
-                        onClick={() =>
-                          updatePayment(payment, "rejected")
-                        }
+                        onClick={() => updatePayment(payment, "rejected")}
                         disabled={processingId === payment.id}
                         className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
                       >
@@ -524,9 +571,7 @@ export default function SinglePaymentConfirmationPage() {
                       </button>
 
                       <button
-                        onClick={() =>
-                          updatePayment(payment, "verified")
-                        }
+                        onClick={() => updatePayment(payment, "verified")}
                         disabled={processingId === payment.id}
                         className="rounded-2xl bg-[#2f6b45] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#214d32] disabled:opacity-50"
                       >
