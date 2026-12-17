@@ -19,33 +19,10 @@ workflows:
         script: |
           pnpm install --no-frozen-lockfile
 
-      - name: Install Splash Screen plugin
+      - name: Install Capacitor Splash Screen
         script: |
           cd apps/admin-web
           pnpm add @capacitor/splash-screen@^8.0.0
-
-      - name: Disable duplicate plugin splash
-        script: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          config = Path("apps/admin-web/capacitor.config.ts")
-          content = config.read_text()
-
-          content, count = re.subn(
-              r'launchShowDuration\s*:\s*\d+',
-              'launchShowDuration: 0',
-              content,
-              count=1
-          )
-
-          if count != 1:
-              raise SystemExit("launchShowDuration setting not found")
-
-          config.write_text(content)
-          print("Plugin splash duration set to 0")
-          PY
 
       - name: Install image processing
         script: |
@@ -69,100 +46,40 @@ workflows:
       - name: Install Pajara Android assets
         script: |
           python3 - <<'PY'
-          from PIL import Image
           from pathlib import Path
+          from PIL import Image
+          import xml.etree.ElementTree as ET
 
-          root = Path("apps/admin-web")
-          res = root / "android/app/src/main/res"
-          public = root / "public"
+          project = Path("apps/admin-web/android/app/src/main")
+          source = Path("apps/admin-web/public/pajara-app-icon-final-1024.png")
 
-          splash_src = public / "pajara-splash-original-design-2x.png"
-          icon_src = public / "pajara-app-icon-final-1024.png"
+          if not source.exists():
+              raise SystemExit(f"App icon not found: {source}")
 
-          if not splash_src.exists():
-              raise SystemExit(f"Splash not found: {splash_src}")
+          image = Image.open(source).convert("RGBA")
 
-          if not icon_src.exists():
-              raise SystemExit(f"Icon not found: {icon_src}")
-
-          # Keep splash image available as a native resource
-          splash_dir = res / "drawable-nodpi"
-          splash_dir.mkdir(parents=True, exist_ok=True)
-
-          splash = Image.open(splash_src).convert("RGBA")
-          splash.save(splash_dir / "splash.png", "PNG", optimize=True)
-
-          # Launcher icons
-          icon = Image.open(icon_src).convert("RGBA")
-
-          densities = {
-              "mdpi": 1,
-              "hdpi": 1.5,
-              "xhdpi": 2,
-              "xxhdpi": 3,
-              "xxxhdpi": 4,
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
           }
 
-          for density, scale in densities.items():
-              folder = res / f"mipmap-{density}"
-              folder.mkdir(parents=True, exist_ok=True)
+          for folder, size in sizes.items():
+              target = project / "res" / folder
+              target.mkdir(parents=True, exist_ok=True)
 
-              size = round(48 * scale)
-              launcher = icon.resize(
+              icon = image.resize(
                   (size, size),
                   Image.Resampling.LANCZOS
               )
 
-              launcher.save(folder / "ic_launcher.png", optimize=True)
-              launcher.save(folder / "ic_launcher_round.png", optimize=True)
+              icon.save(target / "ic_launcher.png")
+              icon.save(target / "ic_launcher_round.png")
 
-              adaptive_size = round(108 * scale)
-              mark_size = round(88 * scale)
+          print("Pajara app icons installed.")
 
-              foreground = Image.new(
-                  "RGBA",
-                  (adaptive_size, adaptive_size),
-                  (0, 0, 0, 0)
-              )
-
-              mark = icon.resize(
-                  (mark_size, mark_size),
-                  Image.Resampling.LANCZOS
-              )
-
-              offset = (adaptive_size - mark_size) // 2
-              foreground.alpha_composite(mark, (offset, offset))
-
-              foreground.save(
-                  folder / "ic_launcher_foreground.png",
-                  optimize=True
-              )
-
-          values = res / "values"
-          values.mkdir(parents=True, exist_ok=True)
-
-          (values / "pajara_icon_background.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<resources>\n'
-              '    <color name="pajara_icon_background">#F2EEE7</color>\n'
-              '</resources>\n'
-          )
-
-          adaptive_dir = res / "mipmap-anydpi-v26"
-          adaptive_dir.mkdir(parents=True, exist_ok=True)
-
-          adaptive_xml = '''<?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/pajara_icon_background"/>
-              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-          </adaptive-icon>
-          '''
-
-          (adaptive_dir / "ic_launcher.xml").write_text(adaptive_xml)
-          (adaptive_dir / "ic_launcher_round.xml").write_text(adaptive_xml)
-
-          print("Pajara icons and image resources installed.")
-          print("Splash source dimensions:", splash.size)
           PY
 
       - name: Create Liquid Glass Splash
@@ -232,15 +149,13 @@ workflows:
                       | View.SYSTEM_UI_FLAG_FULLSCREEN
                   );
 
-                  setContentView(new LiquidGlassView());
+                  setContentView(new LiquidGlassView(this));
 
                   window.getDecorView().postDelayed(() -> {
-                      Intent intent = new Intent(
+                      startActivity(new Intent(
                           SplashActivity.this,
                           MainActivity.class
-                      );
-
-                      startActivity(intent);
+                      ));
 
                       overridePendingTransition(
                           android.R.anim.fade_in,
@@ -255,11 +170,10 @@ workflows:
 
                   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private float phase = 0f;
-                  private final ValueAnimator animator;
+                  private ValueAnimator animator;
 
-                  LiquidGlassView() {
-                      super(SplashActivity.this);
-
+                  public LiquidGlassView(Activity context) {
+                      super(context);
                       setLayerType(View.LAYER_TYPE_SOFTWARE, null);
 
                       animator = ValueAnimator.ofFloat(0f, 1f);
@@ -290,7 +204,7 @@ workflows:
                       float x,
                       float y,
                       float radius,
-                      float rotation
+                      float movement
                   ) {
                       paint.setShader(new RadialGradient(
                           x - radius * 0.28f,
@@ -327,7 +241,7 @@ workflows:
 
                       canvas.drawArc(
                           arc,
-                          195f + rotation,
+                          195f + movement,
                           75f,
                           false,
                           paint
@@ -343,8 +257,6 @@ workflows:
                       float w = getWidth();
                       float h = getHeight();
 
-                      float movement = (float) Math.sin(phase * Math.PI);
-
                       paint.setShader(new LinearGradient(
                           0, 0, w, h,
                           new int[] {
@@ -358,6 +270,8 @@ workflows:
 
                       canvas.drawRect(0, 0, w, h, paint);
                       paint.setShader(null);
+
+                      float movement = (float) Math.sin(phase * Math.PI);
 
                       orb(
                           canvas,
@@ -385,7 +299,6 @@ workflows:
 
                       Path wave = new Path();
                       wave.moveTo(-w * 0.1f, h * 0.56f);
-
                       wave.cubicTo(
                           w * 0.25f,
                           h * (0.45f + movement * 0.06f),
@@ -401,14 +314,15 @@ workflows:
                       canvas.drawPath(wave, paint);
                       paint.setStyle(Paint.Style.FILL);
 
+                      paint.setShader(null);
                       paint.setColor(Color.WHITE);
                       paint.setTextAlign(Paint.Align.CENTER);
                       paint.setTypeface(Typeface.create(
                           "sans-serif-light",
                           Typeface.NORMAL
                       ));
-
                       paint.setTextSize(w * 0.105f);
+
                       canvas.drawText(
                           "PAJARA",
                           w / 2f,
@@ -426,8 +340,8 @@ workflows:
                           paint
                       );
 
-                      paint.setTextSize(w * 0.026f);
                       paint.setColor(0xFFB9D0C1);
+                      paint.setTextSize(w * 0.026f);
 
                       canvas.drawText(
                           "Preparing your workspace...",
@@ -440,7 +354,7 @@ workflows:
                       float barX = (w - barWidth) / 2f;
                       float barY = h * 0.91f;
 
-                      paint.setColor(0x557FFFFFFF);
+                      paint.setColor(0x55FFFFFF);
 
                       canvas.drawRoundRect(
                           barX, barY,
@@ -461,7 +375,9 @@ workflows:
 
                   @Override
                   protected void onDetachedFromWindow() {
-                      animator.cancel();
+                      if (animator != null) {
+                          animator.cancel();
+                      }
                       super.onDetachedFromWindow();
                   }
               }
@@ -470,14 +386,13 @@ workflows:
 
           (java_dir / "SplashActivity.java").write_text(java_code)
 
-          # Configure launch theme
           values = root / "res/values"
           styles = values / "styles.xml"
 
           if not styles.exists():
               raise SystemExit("styles.xml not found")
 
-          content = styles.read_text()
+          style_content = styles.read_text()
 
           launch_style = '''
               <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
@@ -494,22 +409,20 @@ workflows:
           updated, count = re.subn(
               pattern,
               launch_style,
-              content,
+              style_content,
               count=1,
               flags=re.S
           )
 
           if count == 0:
-              updated = content.replace(
+              updated = style_content.replace(
                   "</resources>",
                   launch_style + "\n</resources>"
               )
 
           styles.write_text(updated)
 
-          # Register custom splash as launcher activity
           manifest = root / "AndroidManifest.xml"
-
           android_ns = "http://schemas.android.com/apk/res/android"
           ET.register_namespace("android", android_ns)
 
@@ -524,7 +437,6 @@ workflows:
 
           for activity in application.findall("activity"):
               name = activity.get(f"{{{android_ns}}}name", "")
-
               if name.endswith("MainActivity"):
                   main_activity = activity
                   break
@@ -537,7 +449,6 @@ workflows:
                   item.get(f"{{{android_ns}}}name")
                   for item in intent.findall("action")
               ]
-
               categories = [
                   item.get(f"{{{android_ns}}}name")
                   for item in intent.findall("category")
@@ -553,6 +464,11 @@ workflows:
               f"{{{android_ns}}}theme",
               "@style/AppTheme.NoActionBar"
           )
+
+          for activity in list(application.findall("activity")):
+              name = activity.get(f"{{{android_ns}}}name", "")
+              if name.endswith("SplashActivity"):
+                  application.remove(activity)
 
           splash_activity = ET.SubElement(
               application,
@@ -584,11 +500,9 @@ workflows:
               xml_declaration=True
           )
 
-          print("===== LIQUID GLASS SPLASH CHECK =====")
-          print("Package:", package)
-          print("SplashActivity:", (java_dir / "SplashActivity.java").exists())
+          print("Liquid Glass Splash Java created:", java_dir / "SplashActivity.java")
           print("Launcher activity: SplashActivity")
-          print("Custom splash setup complete.")
+          print("Liquid Glass Splash setup complete.")
           PY
 
       - name: Set Android SDK location
