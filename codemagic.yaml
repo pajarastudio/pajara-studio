@@ -54,14 +54,14 @@ workflows:
           if not icon_src.exists():
               raise SystemExit(f"App icon not found: {icon_src}")
 
-          # Native splash image
+          # Splash screen image
           splash_dir = res / "drawable-nodpi"
           splash_dir.mkdir(parents=True, exist_ok=True)
 
           splash = Image.open(splash_src).convert("RGB")
           splash.save(splash_dir / "splash.png", "PNG", optimize=True)
 
-          # Launcher icon density resources
+          # Launcher icons
           icon = Image.open(icon_src).convert("RGBA")
 
           densities = {
@@ -77,19 +77,24 @@ workflows:
               folder.mkdir(parents=True, exist_ok=True)
 
               size = round(48 * scale)
-              launcher = icon.resize((size, size), Image.Resampling.LANCZOS)
+              launcher = icon.resize(
+                  (size, size), Image.Resampling.LANCZOS
+              )
 
               launcher.save(folder / "ic_launcher.png", "PNG", optimize=True)
               launcher.save(folder / "ic_launcher_round.png", "PNG", optimize=True)
 
               adaptive_size = round(108 * scale)
               foreground = Image.new(
-                  "RGBA", (adaptive_size, adaptive_size), (0, 0, 0, 0)
+                  "RGBA",
+                  (adaptive_size, adaptive_size),
+                  (0, 0, 0, 0)
               )
 
               mark_size = round(88 * scale)
               mark = icon.resize(
-                  (mark_size, mark_size), Image.Resampling.LANCZOS
+                  (mark_size, mark_size),
+                  Image.Resampling.LANCZOS
               )
 
               offset = (adaptive_size - mark_size) // 2
@@ -98,7 +103,7 @@ workflows:
               foreground.save(
                   folder / "ic_launcher_foreground.png",
                   "PNG",
-                  optimize=True,
+                  optimize=True
               )
 
           # Adaptive icon background
@@ -125,11 +130,11 @@ workflows:
           (adaptive_dir / "ic_launcher.xml").write_text(adaptive_xml)
           (adaptive_dir / "ic_launcher_round.xml").write_text(adaptive_xml)
 
-          # Configure legacy full-screen splash for Android 11
+          # Configure launch theme
           styles = res / "values" / "styles.xml"
 
           if not styles.exists():
-              raise SystemExit("Android styles.xml not found")
+              raise SystemExit("styles.xml not found")
 
           content = styles.read_text()
 
@@ -141,23 +146,35 @@ workflows:
           replacement = (
               '<style name="AppTheme.NoActionBarLaunch" '
               'parent="AppTheme.NoActionBar">\n'
-              '        <item name="android:background">'
+              '        <item name="android:windowBackground">'
               '@drawable/splash</item>\n'
               '    </style>'
           )
 
           updated, count = re.subn(
-              pattern, replacement, content, count=1, flags=re.S
+              pattern,
+              replacement,
+              content,
+              count=1,
+              flags=re.S
           )
 
           if count != 1:
               raise SystemExit(
-                  "Could not find AppTheme.NoActionBarLaunch in styles.xml"
+                  "AppTheme.NoActionBarLaunch not found in styles.xml"
               )
 
           styles.write_text(updated)
 
-          print("Pajara splash and launcher assets installed.")
+          # Diagnostic output
+          print("\n===== SPLASH THEME CHECK =====")
+          print(styles.read_text())
+
+          manifest = android / "app/src/main/AndroidManifest.xml"
+          print("\n===== ANDROID MANIFEST CHECK =====")
+          print(manifest.read_text())
+
+          print("\nPajara Android assets installed successfully.")
           PY
 
       - name: Sync Capacitor
