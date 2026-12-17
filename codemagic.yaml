@@ -17,16 +17,12 @@ workflows:
 
       - name: Install dependencies
         script: |
-          pnpm install --no-frozen-lockfile
-
-      - name: Install Capacitor Splash Screen
-        script: |
-          cd apps/admin-web
-          pnpm add @capacitor/splash-screen@^8.0.0
+          pnpm config set registry https://registry.npmjs.org/
+          pnpm install --no-frozen-lockfile --fetch-retries=5 --fetch-timeout=120000
 
       - name: Install image processing
         script: |
-          python3 -m pip install --user pillow
+          python3 -m pip install --user --upgrade pillow
 
       - name: Prepare web directory
         script: |
@@ -48,7 +44,6 @@ workflows:
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image
-          import xml.etree.ElementTree as ET
 
           root = Path("apps/admin-web/android/app/src/main/res")
           source = Path("apps/admin-web/public/pajara-app-icon-final-1024.png")
@@ -77,12 +72,7 @@ workflows:
 
               icon.save(target / "ic_launcher.png")
               icon.save(target / "ic_launcher_round.png")
-
-              foreground = image.resize(
-                  (size, size),
-                  Image.Resampling.LANCZOS
-              )
-              foreground.save(target / "ic_launcher_foreground.png")
+              icon.save(target / "ic_launcher_foreground.png")
 
           drawable = root / "drawable"
           drawable.mkdir(parents=True, exist_ok=True)
