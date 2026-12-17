@@ -47,7 +47,7 @@ workflows:
         script: |
           python3 - <<'PY'
           from pathlib import Path
-          from PIL import Image, ImageDraw
+          from PIL import Image
           import xml.etree.ElementTree as ET
 
           root = Path("apps/admin-web/android/app/src/main/res")
@@ -78,22 +78,16 @@ workflows:
               icon.save(target / "ic_launcher.png")
               icon.save(target / "ic_launcher_round.png")
 
-          # Adaptive icon foreground
-          adaptive = root / "mipmap-xxxhdpi"
-          adaptive.mkdir(parents=True, exist_ok=True)
+              foreground = image.resize(
+                  (size, size),
+                  Image.Resampling.LANCZOS
+              )
+              foreground.save(target / "ic_launcher_foreground.png")
 
-          foreground = image.resize(
-              (432, 432),
-              Image.Resampling.LANCZOS
-          )
-          foreground.save(adaptive / "ic_launcher_foreground.png")
-
-          # Adaptive icon background
           drawable = root / "drawable"
           drawable.mkdir(parents=True, exist_ok=True)
 
-          background_xml = drawable / "ic_launcher_background.xml"
-          background_xml.write_text(
+          (drawable / "ic_launcher_background.xml").write_text(
               '<?xml version="1.0" encoding="utf-8"?>'
               '<shape xmlns:android="http://schemas.android.com/apk/res/android" '
               'android:shape="rectangle">'
@@ -101,7 +95,6 @@ workflows:
               '</shape>'
           )
 
-          # Adaptive icon definitions
           anydpi = root / "mipmap-anydpi-v26"
           anydpi.mkdir(parents=True, exist_ok=True)
 
@@ -420,32 +413,18 @@ workflows:
                       canvas.drawRect(0, 0, 400, height, p);
                       p.setShader(null);
 
-                      orb(
-                          canvas,
-                          55 + movement * 20,
-                          height * 0.23f,
-                          115
-                      );
+                      orb(canvas, 55 + movement * 20, height * 0.23f, 115);
+                      orb(canvas, 350 - movement * 25, height * 0.55f, 140);
 
-                      orb(
-                          canvas,
-                          350 - movement * 25,
-                          height * 0.55f,
-                          140
-                      );
-
-                      // Header
                       text(
-                          canvas,
-                          "PAJARA STUDIO",
+                          canvas, "PAJARA STUDIO",
                           28, height * 0.085f,
                           12, 0xFFBBD8C5,
                           medium, Paint.Align.LEFT
                       );
 
                       text(
-                          canvas,
-                          "SISTEM ADMINISTRASI",
+                          canvas, "SISTEM ADMINISTRASI",
                           372, height * 0.085f,
                           10, 0xFFBBD8C5,
                           sans, Paint.Align.RIGHT
@@ -454,56 +433,44 @@ workflows:
                       drawLine(
                           canvas, 28, height * 0.105f,
                           372, height * 0.105f,
-                          0x445FFFFFFF, 1f
+                          0x44FFFFFF, 1f
                       );
 
-                      // Main identity
                       text(
-                          canvas,
-                          "PAJARA",
+                          canvas, "PAJARA",
                           200, height * 0.205f,
                           42, Color.WHITE,
                           serif, Paint.Align.CENTER
                       );
 
                       text(
-                          canvas,
-                          "ADMIN",
+                          canvas, "ADMIN",
                           200, height * 0.245f,
                           15, 0xFFD4E9DB,
                           medium, Paint.Align.CENTER
                       );
 
                       text(
-                          canvas,
-                          "Pusat Kendali Operasional",
+                          canvas, "Pusat Kendali Operasional",
                           200, height * 0.28f,
                           12, 0xFFB9D0C1,
                           sans, Paint.Align.CENTER
                       );
 
-                      // Main command center panel
                       float panelTop = height * 0.34f;
                       float panelBottom = height * 0.68f;
 
-                      glass(
-                          canvas,
-                          24, panelTop,
-                          376, panelBottom,
-                          22
-                      );
+                      glass(canvas, 24, panelTop, 376, panelBottom, 22);
 
                       text(
-                          canvas,
-                          "RINGKASAN OPERASIONAL",
+                          canvas, "RINGKASAN OPERASIONAL",
                           42, panelTop + 27,
                           10, 0xFFD7E9DD,
                           medium, Paint.Align.LEFT
                       );
 
                       text(
-                          canvas,
-                          "LANGSUNG",
+                          canvas, "LANGSUNG",
                           358, panelTop + 27,
                           9, 0xFFB6E7C9,
                           medium, Paint.Align.RIGHT
@@ -512,7 +479,6 @@ workflows:
                       p.setColor(0xFFB6E7C9);
                       canvas.drawCircle(345, panelTop + 23, 3, p);
 
-                      // Operational cards
                       float cardTop = panelTop + 43;
                       float cardBottom = cardTop + 67;
 
@@ -521,78 +487,62 @@ workflows:
                       glass(canvas, 268, cardTop, 362, cardBottom, 12);
 
                       text(
-                          canvas,
-                          "PESANAN",
+                          canvas, "PESANAN",
                           49, cardTop + 19,
                           9, 0xFFBBD8C5,
                           sans, Paint.Align.LEFT
                       );
 
                       text(
-                          canvas,
-                          "AKTIF",
+                          canvas, "AKTIF",
                           49, cardTop + 47,
                           18, Color.WHITE,
                           medium, Paint.Align.LEFT
                       );
 
                       text(
-                          canvas,
-                          "PELANGGAN",
+                          canvas, "PELANGGAN",
                           164, cardTop + 19,
                           9, 0xFFBBD8C5,
                           sans, Paint.Align.LEFT
                       );
 
                       text(
-                          canvas,
-                          "TERLAYANI",
+                          canvas, "TERLAYANI",
                           164, cardTop + 47,
                           14, Color.WHITE,
                           medium, Paint.Align.LEFT
                       );
 
                       text(
-                          canvas,
-                          "SISTEM",
+                          canvas, "SISTEM",
                           279, cardTop + 19,
                           9, 0xFFBBD8C5,
                           sans, Paint.Align.LEFT
                       );
 
                       text(
-                          canvas,
-                          "ONLINE",
+                          canvas, "ONLINE",
                           279, cardTop + 47,
                           14, 0xFFB6E7C9,
                           medium, Paint.Align.LEFT
                       );
 
-                      // Activity chart panel
                       float chartTop = cardBottom + 18;
 
                       text(
-                          canvas,
-                          "AKTIVITAS OPERASIONAL",
+                          canvas, "AKTIVITAS OPERASIONAL",
                           42, chartTop + 12,
                           9, 0xFFD7E9DD,
                           medium, Paint.Align.LEFT
                       );
 
-                      drawChart(
-                          canvas,
-                          44,
-                          chartTop + 22,
-                          310,
-                          65
-                      );
+                      drawChart(canvas, 44, chartTop + 22, 310, 65);
 
-                      // Workflow panels
                       float workflowTop = panelBottom + 23;
 
                       text(
-                          canvas,
-                          "ALUR KERJA",
+                          canvas, "ALUR KERJA",
                           28, workflowTop,
                           10, 0xFFD7E9DD,
                           medium, Paint.Align.LEFT
@@ -617,31 +567,20 @@ workflows:
                           );
 
                           p.setColor(0xFFB6E7C9);
-                          canvas.drawCircle(
-                              x + 13,
-                              workflowTop + 34,
-                              3,
-                              p
-                          );
+                          canvas.drawCircle(x + 13, workflowTop + 34, 3, p);
 
                           text(
-                              canvas,
-                              steps[i],
-                              x + 23,
-                              workflowTop + 38,
-                              9,
-                              Color.WHITE,
-                              sans,
-                              Paint.Align.LEFT
+                              canvas, steps[i],
+                              x + 23, workflowTop + 38,
+                              9, Color.WHITE,
+                              sans, Paint.Align.LEFT
                           );
                       }
 
-                      // Loading section
                       float loadingY = height * 0.84f;
 
                       text(
-                          canvas,
-                          "Menyiapkan seluruh sistem...",
+                          canvas, "Menyiapkan seluruh sistem...",
                           200, loadingY,
                           11, 0xFFD7E9DD,
                           sans, Paint.Align.CENTER
@@ -668,18 +607,15 @@ workflows:
                           5, 5, p
                       );
 
-                      // Brand slogan
                       text(
-                          canvas,
-                          "Berakar di Tanah Pasundan.",
+                          canvas, "Berakar di Tanah Pasundan.",
                           200, height * 0.94f,
                           15, Color.WHITE,
                           serif, Paint.Align.CENTER
                       );
 
                       text(
-                          canvas,
-                          "Desain yang punya arah.",
+                          canvas, "Desain yang punya arah.",
                           200, height * 0.965f,
                           10, 0xFFB9D0C1,
                           sans, Paint.Align.CENTER
@@ -701,7 +637,6 @@ workflows:
 
           (java_dir / "SplashActivity.java").write_text(java_code)
 
-          # Configure launch theme
           values = root / "res/values"
           values.mkdir(parents=True, exist_ok=True)
           styles = values / "styles.xml"
@@ -739,7 +674,6 @@ workflows:
 
           styles.write_text(updated)
 
-          # Configure launcher activity
           manifest = root / "AndroidManifest.xml"
           android_ns = "http://schemas.android.com/apk/res/android"
 
