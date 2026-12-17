@@ -54,14 +54,16 @@ workflows:
           if not icon_src.exists():
               raise SystemExit(f"App icon not found: {icon_src}")
 
-          # Splash screen image
+          # Install splash image
           splash_dir = res / "drawable-nodpi"
           splash_dir.mkdir(parents=True, exist_ok=True)
 
           splash = Image.open(splash_src).convert("RGB")
           splash.save(splash_dir / "splash.png", "PNG", optimize=True)
 
-          # Launcher icons
+          print(f"Splash installed: {splash.size}")
+
+          # Install launcher icons
           icon = Image.open(icon_src).convert("RGBA")
 
           densities = {
@@ -130,8 +132,8 @@ workflows:
           (adaptive_dir / "ic_launcher.xml").write_text(adaptive_xml)
           (adaptive_dir / "ic_launcher_round.xml").write_text(adaptive_xml)
 
-          # Configure launch theme
-          styles = res / "values" / "styles.xml"
+          # Configure native launch theme
+          styles = values / "styles.xml"
 
           if not styles.exists():
               raise SystemExit("styles.xml not found")
@@ -146,7 +148,7 @@ workflows:
           replacement = (
               '<style name="AppTheme.NoActionBarLaunch" '
               'parent="AppTheme.NoActionBar">\n'
-              '        <item name="android:windowBackground">'
+              '        <item name="android:background">'
               '@drawable/splash</item>\n'
               '    </style>'
           )
@@ -161,20 +163,24 @@ workflows:
 
           if count != 1:
               raise SystemExit(
-                  "AppTheme.NoActionBarLaunch not found in styles.xml"
+                  "AppTheme.NoActionBarLaunch not found. "
+                  "Check generated styles.xml."
               )
 
           styles.write_text(updated)
 
-          # Diagnostic output
+          # Verify splash resource and launch theme
           print("\n===== SPLASH THEME CHECK =====")
           print(styles.read_text())
+
+          print("\n===== SPLASH RESOURCE CHECK =====")
+          print((splash_dir / "splash.png").exists())
 
           manifest = android / "app/src/main/AndroidManifest.xml"
           print("\n===== ANDROID MANIFEST CHECK =====")
           print(manifest.read_text())
 
-          print("\nPajara Android assets installed successfully.")
+          print("\nPAJARA ASSETS INSTALLED SUCCESSFULLY")
           PY
 
       - name: Sync Capacitor
