@@ -43,18 +43,18 @@ workflows:
           cd apps/admin-web
           pnpm exec cap sync android
 
-      - name: Install Pajara Android assets
+      - name: Install Pajara Adaptive App Icon
         script: |
           python3 - <<'PY'
           from pathlib import Path
-          from PIL import Image
+          from PIL import Image, ImageDraw
           import xml.etree.ElementTree as ET
 
-          project = Path("apps/admin-web/android/app/src/main")
+          root = Path("apps/admin-web/android/app/src/main/res")
           source = Path("apps/admin-web/public/pajara-app-icon-final-1024.png")
 
           if not source.exists():
-              raise SystemExit(f"App icon not found: {source}")
+              raise SystemExit(f"Icon not found: {source}")
 
           image = Image.open(source).convert("RGBA")
 
@@ -67,7 +67,7 @@ workflows:
           }
 
           for folder, size in sizes.items():
-              target = project / "res" / folder
+              target = root / folder
               target.mkdir(parents=True, exist_ok=True)
 
               icon = image.resize(
@@ -78,11 +78,47 @@ workflows:
               icon.save(target / "ic_launcher.png")
               icon.save(target / "ic_launcher_round.png")
 
-          print("Pajara app icons installed.")
+          # Adaptive icon foreground
+          adaptive = root / "mipmap-xxxhdpi"
+          adaptive.mkdir(parents=True, exist_ok=True)
 
+          foreground = image.resize(
+              (432, 432),
+              Image.Resampling.LANCZOS
+          )
+          foreground.save(adaptive / "ic_launcher_foreground.png")
+
+          # Adaptive icon background
+          drawable = root / "drawable"
+          drawable.mkdir(parents=True, exist_ok=True)
+
+          background_xml = drawable / "ic_launcher_background.xml"
+          background_xml.write_text(
+              '<?xml version="1.0" encoding="utf-8"?>'
+              '<shape xmlns:android="http://schemas.android.com/apk/res/android" '
+              'android:shape="rectangle">'
+              '<solid android:color="#103026"/>'
+              '</shape>'
+          )
+
+          # Adaptive icon definitions
+          anydpi = root / "mipmap-anydpi-v26"
+          anydpi.mkdir(parents=True, exist_ok=True)
+
+          adaptive_xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          '''
+
+          (anydpi / "ic_launcher.xml").write_text(adaptive_xml)
+          (anydpi / "ic_launcher_round.xml").write_text(adaptive_xml)
+
+          print("Pajara adaptive icons installed.")
           PY
 
-      - name: Create Liquid Glass Splash
+      - name: Create Pajara Admin Command Center Splash
         script: |
           python3 - <<'PY'
           from pathlib import Path
@@ -131,13 +167,17 @@ workflows:
 
           public class SplashActivity extends Activity {
 
+              private static final int DARK = 0xFF081D17;
+              private static final int GREEN = 0xFF103026;
+              private static final int LIGHT = 0xFFE5F1E9;
+
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
 
                   Window window = getWindow();
-                  window.setStatusBarColor(Color.rgb(10, 33, 26));
-                  window.setNavigationBarColor(Color.rgb(10, 33, 26));
+                  window.setStatusBarColor(DARK);
+                  window.setNavigationBarColor(DARK);
                   window.setFlags(
                       WindowManager.LayoutParams.FLAG_FULLSCREEN,
                       WindowManager.LayoutParams.FLAG_FULLSCREEN
@@ -149,7 +189,7 @@ workflows:
                       | View.SYSTEM_UI_FLAG_FULLSCREEN
                   );
 
-                  setContentView(new LiquidGlassView(this));
+                  setContentView(new CommandCenterView(this));
 
                   window.getDecorView().postDelayed(() -> {
                       startActivity(new Intent(
@@ -163,21 +203,37 @@ workflows:
                       );
 
                       finish();
-                  }, 2500);
+                  }, 3500);
               }
 
-              private class LiquidGlassView extends View {
+              private class CommandCenterView extends View {
 
-                  private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private float phase = 0f;
                   private ValueAnimator animator;
 
-                  public LiquidGlassView(Activity context) {
+                  private final Typeface serif = Typeface.create(
+                      "serif",
+                      Typeface.NORMAL
+                  );
+
+                  private final Typeface sans = Typeface.create(
+                      "sans-serif",
+                      Typeface.NORMAL
+                  );
+
+                  private final Typeface medium = Typeface.create(
+                      "sans-serif-medium",
+                      Typeface.NORMAL
+                  );
+
+                  public CommandCenterView(Activity context) {
                       super(context);
+
                       setLayerType(View.LAYER_TYPE_SOFTWARE, null);
 
                       animator = ValueAnimator.ofFloat(0f, 1f);
-                      animator.setDuration(6500);
+                      animator.setDuration(5000);
                       animator.setRepeatCount(ValueAnimator.INFINITE);
                       animator.setRepeatMode(ValueAnimator.REVERSE);
                       animator.setInterpolator(new LinearInterpolator());
@@ -190,64 +246,149 @@ workflows:
                       animator.start();
                   }
 
-                  private int alpha(int color, int value) {
+                  private int alpha(int color, int a) {
                       return Color.argb(
-                          value,
+                          a,
                           Color.red(color),
                           Color.green(color),
                           Color.blue(color)
                       );
                   }
 
-                  private void orb(
-                      Canvas canvas,
+                  private void text(
+                      Canvas c,
+                      String value,
                       float x,
                       float y,
-                      float radius,
-                      float movement
+                      float size,
+                      int color,
+                      Typeface typeface,
+                      Paint.Align align
                   ) {
-                      paint.setShader(new RadialGradient(
-                          x - radius * 0.28f,
-                          y - radius * 0.35f,
-                          radius * 1.5f,
+                      p.setShader(null);
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(color);
+                      p.setTextSize(size);
+                      p.setTypeface(typeface);
+                      p.setTextAlign(align);
+                      c.drawText(value, x, y, p);
+                  }
+
+                  private void glass(
+                      Canvas c,
+                      float left,
+                      float top,
+                      float right,
+                      float bottom,
+                      float radius
+                  ) {
+                      RectF rect = new RectF(left, top, right, bottom);
+
+                      p.setShader(new LinearGradient(
+                          left, top, right, bottom,
                           new int[] {
-                              alpha(Color.WHITE, 105),
-                              alpha(0xFFB9E8D0, 38),
-                              alpha(0xFF6BBA91, 12),
-                              alpha(Color.WHITE, 0)
+                              0x33FFFFFF,
+                              0x12FFFFFF,
+                              0x08B9E8D0
                           },
-                          new float[] {0f, 0.25f, 0.65f, 1f},
+                          null,
                           Shader.TileMode.CLAMP
                       ));
 
-                      paint.setStyle(Paint.Style.FILL);
-                      canvas.drawCircle(x, y, radius, paint);
-                      paint.setShader(null);
+                      p.setStyle(Paint.Style.FILL);
+                      c.drawRoundRect(rect, radius, radius, p);
+                      p.setShader(null);
 
-                      paint.setStyle(Paint.Style.STROKE);
-                      paint.setStrokeWidth(2f);
-                      paint.setColor(alpha(Color.WHITE, 115));
-                      canvas.drawCircle(x, y, radius, paint);
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(1.2f);
+                      p.setColor(alpha(Color.WHITE, 65));
+                      c.drawRoundRect(rect, radius, radius, p);
+                      p.setStyle(Paint.Style.FILL);
+                  }
 
-                      paint.setStrokeWidth(1.5f);
-                      paint.setColor(alpha(0xFFD9F4E5, 125));
+                  private void orb(
+                      Canvas c,
+                      float x,
+                      float y,
+                      float radius
+                  ) {
+                      p.setShader(new RadialGradient(
+                          x - radius * 0.3f,
+                          y - radius * 0.35f,
+                          radius * 1.5f,
+                          new int[] {
+                              alpha(0xFFE8FFF0, 100),
+                              alpha(0xFF8DD6AE, 35),
+                              alpha(0xFF4C9C70, 12),
+                              alpha(Color.WHITE, 0)
+                          },
+                          null,
+                          Shader.TileMode.CLAMP
+                      ));
 
-                      RectF arc = new RectF(
-                          x - radius * 0.82f,
-                          y - radius * 0.82f,
-                          x + radius * 0.82f,
-                          y + radius * 0.82f
+                      c.drawCircle(x, y, radius, p);
+                      p.setShader(null);
+                  }
+
+                  private void drawLine(
+                      Canvas c,
+                      float x1,
+                      float y1,
+                      float x2,
+                      float y2,
+                      int color,
+                      float width
+                  ) {
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(width);
+                      p.setStrokeCap(Paint.Cap.ROUND);
+                      p.setColor(color);
+                      c.drawLine(x1, y1, x2, y2, p);
+                      p.setStyle(Paint.Style.FILL);
+                  }
+
+                  private void drawChart(
+                      Canvas c,
+                      float x,
+                      float y,
+                      float width,
+                      float height
+                  ) {
+                      Path path = new Path();
+
+                      path.moveTo(x, y + height * 0.72f);
+                      path.cubicTo(
+                          x + width * 0.2f,
+                          y + height * 0.65f,
+                          x + width * 0.25f,
+                          y + height * 0.15f,
+                          x + width * 0.45f,
+                          y + height * 0.38f
                       );
 
-                      canvas.drawArc(
-                          arc,
-                          195f + movement,
-                          75f,
-                          false,
-                          paint
+                      path.cubicTo(
+                          x + width * 0.63f,
+                          y + height * 0.65f,
+                          x + width * 0.75f,
+                          y + height * 0.08f,
+                          x + width,
+                          y + height * (0.22f + 0.08f * Math.sin(phase * 5))
                       );
 
-                      paint.setStyle(Paint.Style.FILL);
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeWidth(3f);
+                      p.setStrokeCap(Paint.Cap.ROUND);
+                      p.setColor(0xFFB6E7C9);
+                      c.drawPath(path, p);
+                      p.setStyle(Paint.Style.FILL);
+
+                      for (int i = 0; i < 4; i++) {
+                          float gy = y + height * (0.25f + i * 0.2f);
+                          drawLine(
+                              c, x, gy, x + width, gy,
+                              alpha(Color.WHITE, 25), 1f
+                          );
+                      }
                   }
 
                   @Override
@@ -257,120 +398,294 @@ workflows:
                       float w = getWidth();
                       float h = getHeight();
 
-                      paint.setShader(new LinearGradient(
-                          0, 0, w, h,
+                      float scale = w / 400f;
+                      float movement = (float) Math.sin(phase * Math.PI * 2);
+
+                      canvas.save();
+                      canvas.scale(scale, scale);
+
+                      float height = h / scale;
+
+                      p.setShader(new LinearGradient(
+                          0, 0, 400, height,
                           new int[] {
-                              0xFF081D17,
+                              0xFF071B14,
                               0xFF103026,
-                              0xFF214D38
+                              0xFF173E2D
                           },
                           null,
                           Shader.TileMode.CLAMP
                       ));
 
-                      canvas.drawRect(0, 0, w, h, paint);
-                      paint.setShader(null);
-
-                      float movement = (float) Math.sin(phase * Math.PI);
+                      canvas.drawRect(0, 0, 400, height, p);
+                      p.setShader(null);
 
                       orb(
                           canvas,
-                          w * (0.22f + movement * 0.09f),
-                          h * 0.30f,
-                          w * 0.22f,
-                          phase * 80f
+                          55 + movement * 20,
+                          height * 0.23f,
+                          115
                       );
 
                       orb(
                           canvas,
-                          w * (0.78f - movement * 0.08f),
-                          h * 0.48f,
-                          w * 0.28f,
-                          -phase * 65f
+                          350 - movement * 25,
+                          height * 0.55f,
+                          140
                       );
 
-                      orb(
+                      // Header
+                      text(
                           canvas,
-                          w * 0.32f,
-                          h * (0.68f + movement * 0.035f),
-                          w * 0.16f,
-                          phase * 100f
+                          "PAJARA STUDIO",
+                          28, height * 0.085f,
+                          12, 0xFFBBD8C5,
+                          medium, Paint.Align.LEFT
                       );
 
-                      Path wave = new Path();
-                      wave.moveTo(-w * 0.1f, h * 0.56f);
-                      wave.cubicTo(
-                          w * 0.25f,
-                          h * (0.45f + movement * 0.06f),
-                          w * 0.65f,
-                          h * (0.68f - movement * 0.05f),
-                          w * 1.1f,
-                          h * 0.53f
+                      text(
+                          canvas,
+                          "SISTEM ADMINISTRASI",
+                          372, height * 0.085f,
+                          10, 0xFFBBD8C5,
+                          sans, Paint.Align.RIGHT
                       );
 
-                      paint.setStyle(Paint.Style.STROKE);
-                      paint.setStrokeWidth(3f);
-                      paint.setColor(alpha(Color.WHITE, 65));
-                      canvas.drawPath(wave, paint);
-                      paint.setStyle(Paint.Style.FILL);
+                      drawLine(
+                          canvas, 28, height * 0.105f,
+                          372, height * 0.105f,
+                          0x445FFFFFFF, 1f
+                      );
 
-                      paint.setShader(null);
-                      paint.setColor(Color.WHITE);
-                      paint.setTextAlign(Paint.Align.CENTER);
-                      paint.setTypeface(Typeface.create(
-                          "sans-serif-light",
-                          Typeface.NORMAL
-                      ));
-                      paint.setTextSize(w * 0.105f);
-
-                      canvas.drawText(
+                      // Main identity
+                      text(
+                          canvas,
                           "PAJARA",
-                          w / 2f,
-                          h * 0.79f,
-                          paint
+                          200, height * 0.205f,
+                          42, Color.WHITE,
+                          serif, Paint.Align.CENTER
                       );
 
-                      paint.setTextSize(w * 0.027f);
-                      paint.setColor(0xFFD1E4D8);
-
-                      canvas.drawText(
-                          "ADMIN WORKSPACE",
-                          w / 2f,
-                          h * 0.825f,
-                          paint
+                      text(
+                          canvas,
+                          "ADMIN",
+                          200, height * 0.245f,
+                          15, 0xFFD4E9DB,
+                          medium, Paint.Align.CENTER
                       );
 
-                      paint.setColor(0xFFB9D0C1);
-                      paint.setTextSize(w * 0.026f);
-
-                      canvas.drawText(
-                          "Preparing your workspace...",
-                          w / 2f,
-                          h * 0.88f,
-                          paint
+                      text(
+                          canvas,
+                          "Pusat Kendali Operasional",
+                          200, height * 0.28f,
+                          12, 0xFFB9D0C1,
+                          sans, Paint.Align.CENTER
                       );
 
-                      float barWidth = w * 0.42f;
-                      float barX = (w - barWidth) / 2f;
-                      float barY = h * 0.91f;
+                      // Main command center panel
+                      float panelTop = height * 0.34f;
+                      float panelBottom = height * 0.68f;
 
-                      paint.setColor(0x55FFFFFF);
+                      glass(
+                          canvas,
+                          24, panelTop,
+                          376, panelBottom,
+                          22
+                      );
 
+                      text(
+                          canvas,
+                          "RINGKASAN OPERASIONAL",
+                          42, panelTop + 27,
+                          10, 0xFFD7E9DD,
+                          medium, Paint.Align.LEFT
+                      );
+
+                      text(
+                          canvas,
+                          "LANGSUNG",
+                          358, panelTop + 27,
+                          9, 0xFFB6E7C9,
+                          medium, Paint.Align.RIGHT
+                      );
+
+                      p.setColor(0xFFB6E7C9);
+                      canvas.drawCircle(345, panelTop + 23, 3, p);
+
+                      // Operational cards
+                      float cardTop = panelTop + 43;
+                      float cardBottom = cardTop + 67;
+
+                      glass(canvas, 38, cardTop, 142, cardBottom, 12);
+                      glass(canvas, 153, cardTop, 257, cardBottom, 12);
+                      glass(canvas, 268, cardTop, 362, cardBottom, 12);
+
+                      text(
+                          canvas,
+                          "PESANAN",
+                          49, cardTop + 19,
+                          9, 0xFFBBD8C5,
+                          sans, Paint.Align.LEFT
+                      );
+
+                      text(
+                          canvas,
+                          "AKTIF",
+                          49, cardTop + 47,
+                          18, Color.WHITE,
+                          medium, Paint.Align.LEFT
+                      );
+
+                      text(
+                          canvas,
+                          "PELANGGAN",
+                          164, cardTop + 19,
+                          9, 0xFFBBD8C5,
+                          sans, Paint.Align.LEFT
+                      );
+
+                      text(
+                          canvas,
+                          "TERLAYANI",
+                          164, cardTop + 47,
+                          14, Color.WHITE,
+                          medium, Paint.Align.LEFT
+                      );
+
+                      text(
+                          canvas,
+                          "SISTEM",
+                          279, cardTop + 19,
+                          9, 0xFFBBD8C5,
+                          sans, Paint.Align.LEFT
+                      );
+
+                      text(
+                          canvas,
+                          "ONLINE",
+                          279, cardTop + 47,
+                          14, 0xFFB6E7C9,
+                          medium, Paint.Align.LEFT
+                      );
+
+                      // Activity chart panel
+                      float chartTop = cardBottom + 18;
+
+                      text(
+                          canvas,
+                          "AKTIVITAS OPERASIONAL",
+                          42, chartTop + 12,
+                          9, 0xFFD7E9DD,
+                          medium, Paint.Align.LEFT
+                      );
+
+                      drawChart(
+                          canvas,
+                          44,
+                          chartTop + 22,
+                          310,
+                          65
+                      );
+
+                      // Workflow panels
+                      float workflowTop = panelBottom + 23;
+
+                      text(
+                          canvas,
+                          "ALUR KERJA",
+                          28, workflowTop,
+                          10, 0xFFD7E9DD,
+                          medium, Paint.Align.LEFT
+                      );
+
+                      String[] steps = {
+                          "Pesanan",
+                          "Pelanggan",
+                          "Operasional"
+                      };
+
+                      for (int i = 0; i < 3; i++) {
+                          float x = 28 + i * 116;
+
+                          glass(
+                              canvas,
+                              x,
+                              workflowTop + 15,
+                              x + 105,
+                              workflowTop + 53,
+                              10
+                          );
+
+                          p.setColor(0xFFB6E7C9);
+                          canvas.drawCircle(
+                              x + 13,
+                              workflowTop + 34,
+                              3,
+                              p
+                          );
+
+                          text(
+                              canvas,
+                              steps[i],
+                              x + 23,
+                              workflowTop + 38,
+                              9,
+                              Color.WHITE,
+                              sans,
+                              Paint.Align.LEFT
+                          );
+                      }
+
+                      // Loading section
+                      float loadingY = height * 0.84f;
+
+                      text(
+                          canvas,
+                          "Menyiapkan seluruh sistem...",
+                          200, loadingY,
+                          11, 0xFFD7E9DD,
+                          sans, Paint.Align.CENTER
+                      );
+
+                      float barWidth = 220;
+                      float barX = (400 - barWidth) / 2f;
+                      float barY = loadingY + 20;
+
+                      p.setColor(0x44FFFFFF);
                       canvas.drawRoundRect(
                           barX, barY,
-                          barX + barWidth, barY + 4f,
-                          8f, 8f, paint
+                          barX + barWidth, barY + 4,
+                          5, 5, p
                       );
 
-                      float progress = 0.15f + phase * 0.7f;
-                      paint.setColor(0xFFE1F0E5);
+                      float progress = 0.18f + phase * 0.65f;
+                      p.setColor(0xFFB6E7C9);
 
                       canvas.drawRoundRect(
                           barX, barY,
                           barX + barWidth * progress,
-                          barY + 4f,
-                          8f, 8f, paint
+                          barY + 4,
+                          5, 5, p
                       );
+
+                      // Brand slogan
+                      text(
+                          canvas,
+                          "Berakar di Tanah Pasundan.",
+                          200, height * 0.94f,
+                          15, Color.WHITE,
+                          serif, Paint.Align.CENTER
+                      );
+
+                      text(
+                          canvas,
+                          "Desain yang punya arah.",
+                          200, height * 0.965f,
+                          10, 0xFFB9D0C1,
+                          sans, Paint.Align.CENTER
+                      );
+
+                      canvas.restore();
                   }
 
                   @Override
@@ -386,7 +701,9 @@ workflows:
 
           (java_dir / "SplashActivity.java").write_text(java_code)
 
+          # Configure launch theme
           values = root / "res/values"
+          values.mkdir(parents=True, exist_ok=True)
           styles = values / "styles.xml"
 
           if not styles.exists():
@@ -396,7 +713,7 @@ workflows:
 
           launch_style = '''
               <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
-                  <item name="android:windowBackground">#103026</item>
+                  <item name="android:windowBackground">#081D17</item>
                   <item name="android:windowNoTitle">true</item>
               </style>
           '''
@@ -422,8 +739,10 @@ workflows:
 
           styles.write_text(updated)
 
+          # Configure launcher activity
           manifest = root / "AndroidManifest.xml"
           android_ns = "http://schemas.android.com/apk/res/android"
+
           ET.register_namespace("android", android_ns)
 
           tree = ET.parse(manifest)
@@ -432,6 +751,16 @@ workflows:
 
           if application is None:
               raise SystemExit("Android application element not found")
+
+          application.set(
+              f"{{{android_ns}}}icon",
+              "@mipmap/ic_launcher"
+          )
+
+          application.set(
+              f"{{{android_ns}}}roundIcon",
+              "@mipmap/ic_launcher_round"
+          )
 
           main_activity = None
 
@@ -500,9 +829,9 @@ workflows:
               xml_declaration=True
           )
 
-          print("Liquid Glass Splash Java created:", java_dir / "SplashActivity.java")
+          print("Pajara Admin Command Center Splash installed.")
+          print("Adaptive app icon configured.")
           print("Launcher activity: SplashActivity")
-          print("Liquid Glass Splash setup complete.")
           PY
 
       - name: Set Android SDK location
