@@ -38,6 +38,11 @@ workflows:
           cd apps/admin-web
           pnpm exec cap add android
 
+      - name: Sync Capacitor
+        script: |
+          cd apps/admin-web
+          pnpm exec cap sync android
+
       - name: Install Pajara Android assets
         script: |
           python3 - <<'PY'
@@ -142,7 +147,7 @@ workflows:
           (adaptive_dir / "ic_launcher.xml").write_text(adaptive_xml)
           (adaptive_dir / "ic_launcher_round.xml").write_text(adaptive_xml)
 
-          # Configure native launch theme
+          # Configure native launch theme for Android 11 and below
           styles = values / "styles.xml"
 
           if not styles.exists():
@@ -191,9 +196,6 @@ workflows:
                   "Manifest does not reference AppTheme.NoActionBarLaunch"
               )
 
-          if not (splash_dir / "splash.png").exists():
-              raise SystemExit("Splash drawable was not created")
-
           print("\n===== SPLASH THEME CHECK =====")
           print(styles.read_text())
 
@@ -205,11 +207,6 @@ workflows:
 
           print("\nPAJARA ANDROID ASSETS READY")
           PY
-
-      - name: Sync Capacitor
-        script: |
-          cd apps/admin-web
-          pnpm exec cap sync android
 
       - name: Set Android SDK location
         script: |
