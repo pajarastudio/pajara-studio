@@ -355,7 +355,7 @@ workflows:
                           x + width * 0.75f,
                           y + height * 0.08f,
                           x + width,
-                          y + height * (0.22f + 0.08f * Math.sin(phase * 5))
+                          y + height * (0.22f + 0.08f * (float) Math.sin(phase * 5))
                       );
 
                       p.setStyle(Paint.Style.STROKE);
