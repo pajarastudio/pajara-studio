@@ -19,6 +19,11 @@ workflows:
         script: |
           pnpm install --no-frozen-lockfile
 
+      - name: Install Splash Screen plugin
+        script: |
+          cd apps/admin-web
+          pnpm add @capacitor/splash-screen@^8.0.0
+
       - name: Install image processing
         script: |
           python3 -m pip install --user pillow
@@ -38,7 +43,6 @@ workflows:
           python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
-          import re
 
           root = Path("apps/admin-web")
           android = root / "android"
@@ -52,18 +56,16 @@ workflows:
               raise SystemExit(f"Splash image not found: {splash_src}")
 
           if not icon_src.exists():
-              raise SystemExit(f"App icon not found: {icon_src}")
+              raise SystemExit(f"Icon image not found: {icon_src}")
 
-          # Install splash image
+          # Splash image
           splash_dir = res / "drawable-nodpi"
           splash_dir.mkdir(parents=True, exist_ok=True)
 
-          splash = Image.open(splash_src).convert("RGB")
+          splash = Image.open(splash_src).convert("RGBA")
           splash.save(splash_dir / "splash.png", "PNG", optimize=True)
 
-          print(f"Splash installed: {splash.size}")
-
-          # Install launcher icons
+          # Launcher icons
           icon = Image.open(icon_src).convert("RGBA")
 
           densities = {
@@ -132,55 +134,8 @@ workflows:
           (adaptive_dir / "ic_launcher.xml").write_text(adaptive_xml)
           (adaptive_dir / "ic_launcher_round.xml").write_text(adaptive_xml)
 
-          # Configure native launch theme
-          styles = values / "styles.xml"
+          print("Pajara app icon and splash image installed.")
 
-          if not styles.exists():
-              raise SystemExit("styles.xml not found")
-
-          content = styles.read_text()
-
-          pattern = (
-              r'<style\s+name="AppTheme\.NoActionBarLaunch"'
-              r'[^>]*>.*?</style>'
-          )
-
-          replacement = (
-              '<style name="AppTheme.NoActionBarLaunch" '
-              'parent="AppTheme.NoActionBar">\n'
-              '        <item name="android:background">'
-              '@drawable/splash</item>\n'
-              '    </style>'
-          )
-
-          updated, count = re.subn(
-              pattern,
-              replacement,
-              content,
-              count=1,
-              flags=re.S
-          )
-
-          if count != 1:
-              raise SystemExit(
-                  "AppTheme.NoActionBarLaunch not found. "
-                  "Check generated styles.xml."
-              )
-
-          styles.write_text(updated)
-
-          # Verify splash resource and launch theme
-          print("\n===== SPLASH THEME CHECK =====")
-          print(styles.read_text())
-
-          print("\n===== SPLASH RESOURCE CHECK =====")
-          print((splash_dir / "splash.png").exists())
-
-          manifest = android / "app/src/main/AndroidManifest.xml"
-          print("\n===== ANDROID MANIFEST CHECK =====")
-          print(manifest.read_text())
-
-          print("\nPAJARA ASSETS INSTALLED SUCCESSFULLY")
           PY
 
       - name: Sync Capacitor
