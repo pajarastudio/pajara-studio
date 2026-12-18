@@ -27,7 +27,7 @@ workflows:
       - name: Prepare web directory
         script: |
           mkdir -p apps/admin-web/out
-          echo '&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Pajara Admin&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;/body&gt;&lt;/html&gt;' > apps/admin-web/out/index.html
+          echo '<!doctype html><html><head><title>Pajara Admin</title></head><body></body></html>' > apps/admin-web/out/index.html
 
       - name: Add Android platform
         script: |
@@ -52,12 +52,11 @@ workflows:
           fi
 
           cp "$SOURCE" "$TARGET"
-
           echo "Firebase configuration installed."
 
       - name: Install Pajara Adaptive App Icon
         script: |
-          python3 - &lt;&lt;'PY'
+          python3 - <<'PY'
           from pathlib import Path
           from PIL import Image
 
@@ -96,22 +95,21 @@ workflows:
           drawable.mkdir(parents=True, exist_ok=True)
 
           (drawable / "ic_launcher_background.xml").write_text(
-              '&lt;?xml version="1.0" encoding="utf-8"?&gt;'
-              '&lt;shape xmlns:android="http://schemas.android.com/apk/res/android" '
-              'android:shape="rectangle"&gt;'
-              '&lt;solid android:color="#103026"/&gt;'
-              '&lt;/shape&gt;'
+              '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#103026"/>
+          </shape>'''
           )
 
           anydpi = root / "mipmap-anydpi-v26"
           anydpi.mkdir(parents=True, exist_ok=True)
 
-          adaptive_xml = '''&lt;?xml version="1.0" encoding="utf-8"?&gt;
-          &lt;adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"&gt;
-              &lt;background android:drawable="@drawable/ic_launcher_background"/&gt;
-              &lt;foreground android:drawable="@mipmap/ic_launcher_foreground"/&gt;
-          &lt;/adaptive-icon&gt;
-          '''
+          adaptive_xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>'''
 
           (anydpi / "ic_launcher.xml").write_text(adaptive_xml)
           (anydpi / "ic_launcher_round.xml").write_text(adaptive_xml)
@@ -121,7 +119,7 @@ workflows:
 
       - name: Create Pajara Admin Command Center Splash
         script: |
-          python3 - &lt;&lt;'PY'
+          python3 - <<'PY'
           from pathlib import Path
           import re
           import xml.etree.ElementTree as ET
@@ -167,11 +165,11 @@ workflows:
 
           public class SplashActivity extends Activity {
               private static final int DARK = 0xFF081D17;
-              private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
                   Window window = getWindow();
                   window.setStatusBarColor(DARK);
                   window.setNavigationBarColor(DARK);
@@ -184,10 +182,15 @@ workflows:
                       | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                       | View.SYSTEM_UI_FLAG_FULLSCREEN
                   );
+
                   setContentView(new CommandCenterView(this));
+
                   window.getDecorView().postDelayed(() -> {
                       startActivity(new Intent(SplashActivity.this, MainActivity.class));
-                      overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                      overridePendingTransition(
+                          android.R.anim.fade_in,
+                          android.R.anim.fade_out
+                      );
                       finish();
                   }, 3500);
               }
@@ -195,6 +198,7 @@ workflows:
               private class CommandCenterView extends View {
                   private float phase = 0f;
                   private ValueAnimator animator;
+                  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
                   private final Typeface serif = Typeface.create("serif", Typeface.NORMAL);
                   private final Typeface sans = Typeface.create("sans-serif", Typeface.NORMAL);
                   private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
@@ -202,24 +206,34 @@ workflows:
                   public CommandCenterView(Activity context) {
                       super(context);
                       setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+
                       animator = ValueAnimator.ofFloat(0f, 1f);
                       animator.setDuration(5000);
                       animator.setRepeatCount(ValueAnimator.INFINITE);
                       animator.setRepeatMode(ValueAnimator.REVERSE);
                       animator.setInterpolator(new LinearInterpolator());
+
                       animator.addUpdateListener(animation -> {
                           phase = (float) animation.getAnimatedValue();
                           invalidate();
                       });
+
                       animator.start();
                   }
 
                   private int alpha(int color, int a) {
-                      return Color.argb(a, Color.red(color), Color.green(color), Color.blue(color));
+                      return Color.argb(
+                          a,
+                          Color.red(color),
+                          Color.green(color),
+                          Color.blue(color)
+                      );
                   }
 
-                  private void text(Canvas c, String value, float x, float y, float size,
-                      int color, Typeface typeface, Paint.Align align) {
+                  private void text(
+                      Canvas c, String value, float x, float y, float size,
+                      int color, Typeface typeface, Paint.Align align
+                  ) {
                       p.setShader(null);
                       p.setStyle(Paint.Style.FILL);
                       p.setColor(color);
@@ -229,12 +243,18 @@ workflows:
                       c.drawText(value, x, y, p);
                   }
 
-                  private void glass(Canvas c, float left, float top, float right,
-                      float bottom, float radius) {
+                  private void glass(
+                      Canvas c, float left, float top,
+                      float right, float bottom, float radius
+                  ) {
                       RectF rect = new RectF(left, top, right, bottom);
-                      p.setShader(new LinearGradient(left, top, right, bottom,
+
+                      p.setShader(new LinearGradient(
+                          left, top, right, bottom,
                           new int[]{0x33FFFFFF, 0x12FFFFFF, 0x08B9E8D0},
-                          null, Shader.TileMode.CLAMP));
+                          null, Shader.TileMode.CLAMP
+                      ));
+
                       p.setStyle(Paint.Style.FILL);
                       c.drawRoundRect(rect, radius, radius, p);
                       p.setShader(null);
@@ -247,16 +267,27 @@ workflows:
 
                   private void orb(Canvas c, float x, float y, float radius) {
                       p.setShader(new RadialGradient(
-                          x - radius * 0.3f, y - radius * 0.35f, radius * 1.5f,
-                          new int[]{alpha(0xFFE8FFF0, 100), alpha(0xFF8DD6AE, 35),
-                              alpha(0xFF4C9C70, 12), alpha(Color.WHITE, 0)},
-                          null, Shader.TileMode.CLAMP));
+                          x - radius * 0.3f,
+                          y - radius * 0.35f,
+                          radius * 1.5f,
+                          new int[]{
+                              alpha(0xFFE8FFF0, 100),
+                              alpha(0xFF8DD6AE, 35),
+                              alpha(0xFF4C9C70, 12),
+                              alpha(Color.WHITE, 0)
+                          },
+                          null,
+                          Shader.TileMode.CLAMP
+                      ));
+
                       c.drawCircle(x, y, radius, p);
                       p.setShader(null);
                   }
 
-                  private void drawLine(Canvas c, float x1, float y1, float x2,
-                      float y2, int color, float width) {
+                  private void drawLine(
+                      Canvas c, float x1, float y1,
+                      float x2, float y2, int color, float width
+                  ) {
                       p.setStyle(Paint.Style.STROKE);
                       p.setStrokeWidth(width);
                       p.setStrokeCap(Paint.Cap.ROUND);
@@ -265,131 +296,188 @@ workflows:
                       p.setStyle(Paint.Style.FILL);
                   }
 
-                  private void drawChart(Canvas c, float x, float y, float width, float height) {
+                  private void drawChart(
+                      Canvas c, float x, float y, float width, float height
+                  ) {
                       Path path = new Path();
+
                       path.moveTo(x, y + height * 0.72f);
-                      path.cubicTo(x + width * 0.2f, y + height * 0.65f,
+                      path.cubicTo(
+                          x + width * 0.2f, y + height * 0.65f,
                           x + width * 0.25f, y + height * 0.15f,
-                          x + width * 0.45f, y + height * 0.38f);
-                      path.cubicTo(x + width * 0.63f, y + height * 0.65f,
+                          x + width * 0.45f, y + height * 0.38f
+                      );
+
+                      path.cubicTo(
+                          x + width * 0.63f, y + height * 0.65f,
                           x + width * 0.75f, y + height * 0.08f,
-                          x + width, y + height * (0.22f + 0.08f * (float)Math.sin(phase * 5)));
+                          x + width,
+                          y + height * (0.22f + 0.08f * (float)Math.sin(phase * 5))
+                      );
+
                       p.setStyle(Paint.Style.STROKE);
                       p.setStrokeWidth(3f);
                       p.setStrokeCap(Paint.Cap.ROUND);
                       p.setColor(0xFFB6E7C9);
                       c.drawPath(path, p);
                       p.setStyle(Paint.Style.FILL);
+
                       for (int i = 0; i < 4; i++) {
                           float gy = y + height * (0.25f + i * 0.2f);
-                          drawLine(c, x, gy, x + width, gy, alpha(Color.WHITE, 25), 1f);
+                          drawLine(
+                              c, x, gy, x + width, gy,
+                              alpha(Color.WHITE, 25), 1f
+                          );
                       }
                   }
 
                   @Override
                   protected void onDraw(Canvas canvas) {
                       super.onDraw(canvas);
+
                       float w = getWidth();
                       float h = getHeight();
                       float scale = w / 400f;
                       float movement = (float)Math.sin(phase * Math.PI * 2);
+
                       canvas.save();
                       canvas.scale(scale, scale);
+
                       float height = h / scale;
-                      p.setShader(new LinearGradient(0, 0, 400, height,
+
+                      p.setShader(new LinearGradient(
+                          0, 0, 400, height,
                           new int[]{0xFF071B14, 0xFF103026, 0xFF173E2D},
-                          null, Shader.TileMode.CLAMP));
+                          null, Shader.TileMode.CLAMP
+                      ));
+
                       canvas.drawRect(0, 0, 400, height, p);
                       p.setShader(null);
+
                       orb(canvas, 55 + movement * 20, height * 0.23f, 115);
                       orb(canvas, 350 - movement * 25, height * 0.55f, 140);
 
-                      text(canvas, "PAJARA STUDIO", 28, height * 0.085f, 12,
-                          0xFFBBD8C5, medium, Paint.Align.LEFT);
-                      text(canvas, "SISTEM ADMINISTRASI", 372, height * 0.085f, 10,
-                          0xFFBBD8C5, sans, Paint.Align.RIGHT);
-                      drawLine(canvas, 28, height * 0.105f, 372, height * 0.105f,
-                          0x44FFFFFF, 1f);
+                      text(canvas, "PAJARA STUDIO", 28, height * 0.085f,
+                          12, 0xFFBBD8C5, medium, Paint.Align.LEFT);
 
-                      text(canvas, "PAJARA", 200, height * 0.205f, 42,
-                          Color.WHITE, serif, Paint.Align.CENTER);
-                      text(canvas, "ADMIN", 200, height * 0.245f, 15,
-                          0xFFD4E9DB, medium, Paint.Align.CENTER);
+                      text(canvas, "SISTEM ADMINISTRASI", 372, height * 0.085f,
+                          10, 0xFFBBD8C5, sans, Paint.Align.RIGHT);
+
+                      drawLine(canvas, 28, height * 0.105f,
+                          372, height * 0.105f, 0x44FFFFFF, 1f);
+
+                      text(canvas, "PAJARA", 200, height * 0.205f,
+                          42, Color.WHITE, serif, Paint.Align.CENTER);
+
+                      text(canvas, "ADMIN", 200, height * 0.245f,
+                          15, 0xFFD4E9DB, medium, Paint.Align.CENTER);
+
                       text(canvas, "Pusat Kendali Operasional", 200, height * 0.28f,
                           12, 0xFFB9D0C1, sans, Paint.Align.CENTER);
 
                       float panelTop = height * 0.34f;
                       float panelBottom = height * 0.68f;
+
                       glass(canvas, 24, panelTop, 376, panelBottom, 22);
-                      text(canvas, "RINGKASAN OPERASIONAL", 42, panelTop + 27,
-                          10, 0xFFD7E9DD, medium, Paint.Align.LEFT);
-                      text(canvas, "LANGSUNG", 358, panelTop + 27, 9,
-                          0xFFB6E7C9, medium, Paint.Align.RIGHT);
+
+                      text(canvas, "RINGKASAN OPERASIONAL", 42,
+                          panelTop + 27, 10, 0xFFD7E9DD, medium, Paint.Align.LEFT);
+
+                      text(canvas, "LANGSUNG", 358, panelTop + 27,
+                          9, 0xFFB6E7C9, medium, Paint.Align.RIGHT);
+
                       p.setColor(0xFFB6E7C9);
                       canvas.drawCircle(345, panelTop + 23, 3, p);
 
                       float cardTop = panelTop + 43;
                       float cardBottom = cardTop + 67;
+
                       glass(canvas, 38, cardTop, 142, cardBottom, 12);
                       glass(canvas, 153, cardTop, 257, cardBottom, 12);
                       glass(canvas, 268, cardTop, 362, cardBottom, 12);
 
-                      text(canvas, "PESANAN", 49, cardTop + 19, 9,
-                          0xFFBBD8C5, sans, Paint.Align.LEFT);
-                      text(canvas, "AKTIF", 49, cardTop + 47, 18,
-                          Color.WHITE, medium, Paint.Align.LEFT);
-                      text(canvas, "PELANGGAN", 164, cardTop + 19, 9,
-                          0xFFBBD8C5, sans, Paint.Align.LEFT);
-                      text(canvas, "TERLAYANI", 164, cardTop + 47, 14,
-                          Color.WHITE, medium, Paint.Align.LEFT);
-                      text(canvas, "SISTEM", 279, cardTop + 19, 9,
-                          0xFFBBD8C5, sans, Paint.Align.LEFT);
-                      text(canvas, "ONLINE", 279, cardTop + 47, 14,
-                          0xFFB6E7C9, medium, Paint.Align.LEFT);
+                      text(canvas, "PESANAN", 49, cardTop + 19,
+                          9, 0xFFBBD8C5, sans, Paint.Align.LEFT);
+
+                      text(canvas, "AKTIF", 49, cardTop + 47,
+                          18, Color.WHITE, medium, Paint.Align.LEFT);
+
+                      text(canvas, "PELANGGAN", 164, cardTop + 19,
+                          9, 0xFFBBD8C5, sans, Paint.Align.LEFT);
+
+                      text(canvas, "TERLAYANI", 164, cardTop + 47,
+                          14, Color.WHITE, medium, Paint.Align.LEFT);
+
+                      text(canvas, "SISTEM", 279, cardTop + 19,
+                          9, 0xFFBBD8C5, sans, Paint.Align.LEFT);
+
+                      text(canvas, "ONLINE", 279, cardTop + 47,
+                          14, 0xFFB6E7C9, medium, Paint.Align.LEFT);
 
                       float chartTop = cardBottom + 18;
-                      text(canvas, "AKTIVITAS OPERASIONAL", 42, chartTop + 12,
-                          9, 0xFFD7E9DD, medium, Paint.Align.LEFT);
+
+                      text(canvas, "AKTIVITAS OPERASIONAL", 42,
+                          chartTop + 12, 9, 0xFFD7E9DD, medium, Paint.Align.LEFT);
+
                       drawChart(canvas, 44, chartTop + 22, 310, 65);
 
                       float workflowTop = panelBottom + 23;
-                      text(canvas, "ALUR KERJA", 28, workflowTop, 10,
-                          0xFFD7E9DD, medium, Paint.Align.LEFT);
+
+                      text(canvas, "ALUR KERJA", 28, workflowTop,
+                          10, 0xFFD7E9DD, medium, Paint.Align.LEFT);
+
                       String[] steps = {"Pesanan", "Pelanggan", "Operasional"};
+
                       for (int i = 0; i < 3; i++) {
                           float x = 28 + i * 116;
-                          glass(canvas, x, workflowTop + 15, x + 105,
-                              workflowTop + 53, 10);
+
+                          glass(canvas, x, workflowTop + 15,
+                              x + 105, workflowTop + 53, 10);
+
                           p.setColor(0xFFB6E7C9);
                           canvas.drawCircle(x + 13, workflowTop + 34, 3, p);
+
                           text(canvas, steps[i], x + 23, workflowTop + 38,
                               9, Color.WHITE, sans, Paint.Align.LEFT);
                       }
 
                       float loadingY = height * 0.84f;
-                      text(canvas, "Menyiapkan seluruh sistem...", 200, loadingY,
-                          11, 0xFFD7E9DD, sans, Paint.Align.CENTER);
+
+                      text(canvas, "Menyiapkan seluruh sistem...", 200,
+                          loadingY, 11, 0xFFD7E9DD, sans, Paint.Align.CENTER);
+
                       float barWidth = 220;
                       float barX = (400 - barWidth) / 2f;
                       float barY = loadingY + 20;
-                      p.setColor(0x44FFFFFF);
-                      canvas.drawRoundRect(barX, barY, barX + barWidth,
-                          barY + 4, 5, 5, p);
-                      float progress = 0.18f + phase * 0.65f;
-                      p.setColor(0xFFB6E7C9);
-                      canvas.drawRoundRect(barX, barY, barX + barWidth * progress,
-                          barY + 4, 5, 5, p);
 
-                      text(canvas, "Berakar di Tanah Pasundan.", 200, height * 0.94f,
-                          15, Color.WHITE, serif, Paint.Align.CENTER);
-                      text(canvas, "Desain yang punya arah.", 200, height * 0.965f,
-                          10, 0xFFB9D0C1, sans, Paint.Align.CENTER);
+                      p.setColor(0x44FFFFFF);
+                      canvas.drawRoundRect(
+                          barX, barY, barX + barWidth, barY + 4, 5, 5, p
+                      );
+
+                      float progress = 0.18f + phase * 0.65f;
+
+                      p.setColor(0xFFB6E7C9);
+                      canvas.drawRoundRect(
+                          barX, barY,
+                          barX + barWidth * progress, barY + 4,
+                          5, 5, p
+                      );
+
+                      text(canvas, "Berakar di Tanah Pasundan.", 200,
+                          height * 0.94f, 15, Color.WHITE, serif, Paint.Align.CENTER);
+
+                      text(canvas, "Desain yang punya arah.", 200,
+                          height * 0.965f, 10, 0xFFB9D0C1, sans, Paint.Align.CENTER);
+
                       canvas.restore();
                   }
 
                   @Override
                   protected void onDetachedFromWindow() {
-                      if (animator != null) animator.cancel();
+                      if (animator != null) {
+                          animator.cancel();
+                      }
                       super.onDetachedFromWindow();
                   }
               }
@@ -400,30 +488,40 @@ workflows:
 
           values = root / "res/values"
           values.mkdir(parents=True, exist_ok=True)
+
           styles = values / "styles.xml"
 
           if not styles.exists():
               raise SystemExit("styles.xml not found")
 
           style_content = styles.read_text()
+
           launch_style = '''
-              &lt;style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar"&gt;
-                  &lt;item name="android:windowBackground"&gt;#081D17&lt;/item&gt;
-                  &lt;item name="android:windowNoTitle"&gt;true&lt;/item&gt;
-              &lt;/style&gt;
+              <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
+                  <item name="android:windowBackground">#081D17</item>
+                  <item name="android:windowNoTitle">true</item>
+              </style>
           '''
 
-          pattern = r'&lt;style\s+name="AppTheme\.NoActionBarLaunch"[^&gt;]*&gt;.*?&lt;/style&gt;'
-          updated, count = re.subn(pattern, launch_style, style_content, count=1, flags=re.S)
+          pattern = r'<style\s+name="AppTheme\.NoActionBarLaunch"[^>]*>.*?</style>'
+
+          updated, count = re.subn(
+              pattern, lambda _: launch_style,
+              style_content, count=1, flags=re.S
+          )
 
           if count == 0:
-              updated = style_content.replace("</resources>", launch_style + "\n</resources>")
+              updated = style_content.replace(
+                  "</resources>", launch_style + "\n</resources>"
+              )
 
           styles.write_text(updated)
 
           manifest = root / "AndroidManifest.xml"
           android_ns = "http://schemas.android.com/apk/res/android"
+
           ET.register_namespace("android", android_ns)
+
           tree = ET.parse(manifest)
           document = tree.getroot()
           application = document.find("application")
@@ -431,10 +529,15 @@ workflows:
           if application is None:
               raise SystemExit("Android application element not found")
 
-          application.set(f"{{{android_ns}}}icon", "@mipmap/ic_launcher")
-          application.set(f"{{{android_ns}}}roundIcon", "@mipmap/ic_launcher_round")
+          application.set(
+              f"{{{android_ns}}}icon", "@mipmap/ic_launcher"
+          )
+          application.set(
+              f"{{{android_ns}}}roundIcon", "@mipmap/ic_launcher_round"
+          )
 
           main_activity = None
+
           for activity in application.findall("activity"):
               name = activity.get(f"{{{android_ns}}}name", "")
               if name.endswith("MainActivity"):
@@ -445,13 +548,24 @@ workflows:
               raise SystemExit("MainActivity declaration not found")
 
           for intent in list(main_activity.findall("intent-filter")):
-              actions = [item.get(f"{{{android_ns}}}name") for item in intent.findall("action")]
-              categories = [item.get(f"{{{android_ns}}}name") for item in intent.findall("category")]
-              if ("android.intent.action.MAIN" in actions
-                  and "android.intent.category.LAUNCHER" in categories):
+              actions = [
+                  item.get(f"{{{android_ns}}}name")
+                  for item in intent.findall("action")
+              ]
+              categories = [
+                  item.get(f"{{{android_ns}}}name")
+                  for item in intent.findall("category")
+              ]
+
+              if (
+                  "android.intent.action.MAIN" in actions
+                  and "android.intent.category.LAUNCHER" in categories
+              ):
                   main_activity.remove(intent)
 
-          main_activity.set(f"{{{android_ns}}}theme", "@style/AppTheme.NoActionBar")
+          main_activity.set(
+              f"{{{android_ns}}}theme", "@style/AppTheme.NoActionBar"
+          )
 
           for activity in list(application.findall("activity")):
               if activity.get(f"{{{android_ns}}}name", "").endswith("SplashActivity"):
@@ -464,9 +578,11 @@ workflows:
           })
 
           intent = ET.SubElement(splash_activity, "intent-filter")
+
           ET.SubElement(intent, "action", {
               f"{{{android_ns}}}name": "android.intent.action.MAIN"
           })
+
           ET.SubElement(intent, "category", {
               f"{{{android_ns}}}name": "android.intent.category.LAUNCHER"
           })
