@@ -1,148 +1,122 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import { Capacitor } from "@capacitor/core";
+import {
+  PushNotifications,
+  Token,
+} from "@capacitor/push-notifications";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
 
-function urlBase64ToUint8Array(base64String: string) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-
-  const base64 = (base64String + padding)
-    .replace(/-/g, "+")
-    .replace(/_/g, "/");
-
-  const rawData = window.atob(base64);
-
-  return Uint8Array.from(
-    [...rawData].map((char) => char.charCodeAt(0))
-  );
-}
-
 export default function PushNotification() {
-  const [status, setStatus] = useState("Memeriksa push notification...");
+  const [status, setStatus] = useState("Memeriksa FCM...");
 
   useEffect(() => {
-    async function setupPushNotification() {
+    if (!Capacitor.isNativePlatform()) {
+      setStatus("FCM hanya aktif di aplikasi Android.");
+      return;
+    }
+
+    let registrationListener: any;
+    let errorListener: any;
+
+    async function setupFCM() {
       try {
-        setStatus("1. Mengecek dukungan browser...");
-
-        if (
-          !("serviceWorker" in navigator) ||
-          !("PushManager" in window) ||
-          !("Notification" in window)
-        ) {
-          setStatus(
-            "❌ Browser HP tidak mendukung push notification."
-          );
-          return;
-        }
-
-        setStatus("2. Mengecek login admin...");
+        setStatus("Memeriksa login admin...");
 
         const {
           data: { user },
+          error: authError,
         } = await supabase.auth.getUser();
 
-        if (!user) {
-          setStatus("❌ Admin belum login.");
+        if (authError || !user) {
+          setStatus("Admin belum login.");
           return;
         }
 
-        setStatus("3. Admin terdeteksi. Mengecek izin notifikasi...");
+        setStatus("Memeriksa izin notifikasi...");
 
-        if (Notification.permission !== "granted") {
-          setStatus("⚠️ Izin notifikasi belum aktif.");
+        let permission =
+          await PushNotifications.checkPermissions();
 
-          const permission =
-            await Notification.requestPermission();
-
-          if (permission !== "granted") {
-            setStatus(
-              "❌ Izin notifikasi ditolak atau belum diberikan."
-            );
-            return;
-          }
+        if (permission.receive !== "granted") {
+          permission =
+            await PushNotifications.requestPermissions();
         }
 
-        setStatus("4. Izin OK. Menunggu Service Worker...");
-
-        const registration =
-          await navigator.serviceWorker.ready;
-
-        setStatus("5. Service Worker aktif.");
-
-        const existingSubscription =
-          await registration.pushManager.getSubscription();
-
-        setStatus(
-          existingSubscription
-            ? "6. Subscription lama ditemukan."
-            : "6. Membuat subscription baru..."
-        );
-
-        const subscription =
-          existingSubscription ||
-          (await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(
-              process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!
-            ),
-          }));
-
-        const subscriptionJson = subscription.toJSON();
-
-        if (
-          !subscriptionJson.endpoint ||
-          !subscriptionJson.keys?.p256dh ||
-          !subscriptionJson.keys?.auth
-        ) {
-          setStatus(
-            "❌ Subscription terbentuk tetapi datanya tidak lengkap."
-          );
+        if (permission.receive !== "granted") {
+          setStatus("Izin notifikasi belum diberikan.");
           return;
         }
 
-        setStatus("7. Subscription berhasil. Menyimpan ke database...");
+        registrationListener =
+          await PushNotifications.addListener(
+            "registration",
+            async (token: Token) => {
+              setStatus("Token FCM diterima. Menyimpan...");
 
-        const { error } = await supabase
-          .from("push_subscriptions")
-          .upsert(
-            {
-              user_id: user.id,
-              endpoint: subscriptionJson.endpoint,
-              p256dh: subscriptionJson.keys.p256dh,
-              auth: subscriptionJson.keys.auth,
-            },
-            {
-              onConflict: "endpoint",
+              const { error } = await supabase
+                .from("fcm_tokens")
+                .upsert(
+                  {
+                    user_id: user.id,
+                    token: token.value,
+                    platform: "android",
+                    updated_at: new Date().toISOString(),
+                  },
+                  {
+                    onConflict: "token",
+                  }
+                );
+
+              if (error) {
+                setStatus(
+                  "Gagal menyimpan FCM: " + error.message
+                );
+                return;
+              }
+
+              setStatus("FCM aktif. Token berhasil tersimpan.");
             }
           );
 
-        if (error) {
-          setStatus(
-            `❌ Gagal menyimpan database: ${error.message}`
+        errorListener =
+          await PushNotifications.addListener(
+            "registrationError",
+            (error) => {
+              setStatus(
+                "Registrasi FCM gagal: " +
+                JSON.stringify(error)
+              );
+            }
           );
-          return;
-        }
 
-        setStatus(
-          "✅ PUSH AKTIF. Subscription berhasil tersimpan."
-        );
+        setStatus("Memulai registrasi Firebase...");
+
+        await PushNotifications.register();
+
       } catch (error) {
-        const message =
-          error instanceof Error
+        setStatus(
+          "ERROR: " +
+          (error instanceof Error
             ? error.message
-            : String(error);
-
-        setStatus(`❌ ERROR: ${message}`);
+            : String(error))
+        );
       }
     }
 
-    setupPushNotification();
+    setupFCM();
+
+    return () => {
+      registrationListener?.remove();
+      errorListener?.remove();
+    };
   }, []);
 
   return (
