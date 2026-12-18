@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "931605078011",
+    "project_id": "pajara-studio",
+    "storage_bucket": "pajara-studio.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:931605078011:android:dca8cdda23f42104ad355e",
+        "android_client_info": {
+          "package_name": "id.pajarastudio.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBL9q5QRVcfMtt-kWHPjQ3E7XKttYdvQpk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
