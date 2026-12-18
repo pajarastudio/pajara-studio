@@ -51,7 +51,7 @@ workflows:
           if not source.exists():
               raise SystemExit(f"Icon not found: {source}")
 
-          image = Image.open(source).convert("RGBA")
+          original = Image.open(source).convert("RGBA")
 
           sizes = {
               "mipmap-mdpi": 48,
@@ -65,14 +65,33 @@ workflows:
               target = root / folder
               target.mkdir(parents=True, exist_ok=True)
 
-              icon = image.resize(
+              icon = original.resize(
                   (size, size),
                   Image.Resampling.LANCZOS
               )
 
               icon.save(target / "ic_launcher.png")
               icon.save(target / "ic_launcher_round.png")
-              icon.save(target / "ic_launcher_foreground.png")
+
+              foreground = Image.new(
+                  "RGBA",
+                  (size, size),
+                  (0, 0, 0, 0)
+              )
+
+              logo_size = int(size * 0.65)
+
+              logo = original.resize(
+                  (logo_size, logo_size),
+                  Image.Resampling.LANCZOS
+              )
+
+              offset = (size - logo_size) // 2
+              foreground.alpha_composite(logo, (offset, offset))
+
+              foreground.save(
+                  target / "ic_launcher_foreground.png"
+              )
 
           drawable = root / "drawable"
           drawable.mkdir(parents=True, exist_ok=True)
@@ -98,7 +117,7 @@ workflows:
           (anydpi / "ic_launcher.xml").write_text(adaptive_xml)
           (anydpi / "ic_launcher_round.xml").write_text(adaptive_xml)
 
-          print("Pajara adaptive icons installed.")
+          print("Pajara app icon resized to 65%.")
           PY
 
       - name: Create Pajara Admin Command Center Splash
