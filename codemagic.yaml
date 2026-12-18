@@ -79,7 +79,7 @@ workflows:
                   (0, 0, 0, 0)
               )
 
-              logo_size = int(size * 0.72)
+              logo_size = int(size * 0.75)
 
               logo = original.resize(
                   (logo_size, logo_size),
@@ -117,7 +117,7 @@ workflows:
           (anydpi / "ic_launcher.xml").write_text(adaptive_xml)
           (anydpi / "ic_launcher_round.xml").write_text(adaptive_xml)
 
-          print("Pajara app icon resized to 72%.")
+          print("Pajara app icon resized to 75%.")
           PY
 
       - name: Create Pajara Admin Command Center Splash
