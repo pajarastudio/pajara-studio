@@ -44,9 +44,6 @@ jobs:
           mkdir -p apps/admin-web/out
           echo '<!doctype html><html><head><title>Pajara Admin</title></head><body></body></html>' > apps/admin-web/out/index.html
 
-      - name: Add Android platform
-        run: pnpm --filter @pajara/admin-web exec cap add android
-
       - name: Sync Capacitor
         run: pnpm --filter @pajara/admin-web exec cap sync android
 
