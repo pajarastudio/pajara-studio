@@ -33,26 +33,26 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools
 
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
-      - name: Prepare web directory
-        run: |
-          mkdir -p apps/admin-web/out
-          echo '<!doctype html><html><head><title>Pajara Admin</title></head><body></body></html>' > apps/admin-web/out/index.html
+      - name: Build Admin Web
+        run: pnpm --filter @pajara/admin-web build
 
-      - name: Add Android platform
-        run: pnpm --filter @pajara/admin-web exec cap add android
+      - name: Add Android platform if missing
+        working-directory: apps/admin-web
+        run: |
+          if [ ! -d android ]; then
+            pnpm exec cap add android
+          fi
 
       - name: Sync Capacitor
         run: pnpm --filter @pajara/admin-web exec cap sync android
 
       - name: Build APK
+        working-directory: apps/admin-web/android
         run: |
-          cd apps/admin-web/android
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -61,3 +61,4 @@ jobs:
         with:
           name: Pajara-Admin-APK
           path: apps/admin-web/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
