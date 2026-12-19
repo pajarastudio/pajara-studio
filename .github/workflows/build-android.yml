@@ -40,15 +40,19 @@ jobs:
       - name: Build Admin Web
         run: pnpm --filter @pajara/admin-web build
 
-      - name: Add Android platform if missing
+      - name: Add and Sync Android
         working-directory: apps/admin-web
         run: |
           if [ ! -d android ]; then
             pnpm exec cap add android
           fi
 
-      - name: Sync Capacitor
-        run: pnpm --filter @pajara/admin-web exec cap sync android
+          test -d android || {
+            echo "Android platform gagal dibuat."
+            exit 1
+          }
+
+          pnpm exec cap sync android
 
       - name: Build APK
         working-directory: apps/admin-web/android
