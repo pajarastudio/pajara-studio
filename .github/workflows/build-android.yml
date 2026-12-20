@@ -44,6 +44,47 @@ jobs:
           echo '<!doctype html><html><head><title>Pajara Admin</title></head><body></body></html>' > out/index.html
           pnpm exec cap add android
 
+      - name: Configure Firebase
+        working-directory: apps/admin-web
+        run: |
+          set -e
+
+          test -f google-services.json
+
+          cp google-services.json android/app/google-services.json
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("android/build.gradle")
+          app = Path("android/app/build.gradle")
+
+          content = root.read_text()
+
+          if "com.google.gms:google-services" not in content:
+              pattern = r"(buildscript\s*\{[\s\S]*?dependencies\s*\{)"
+              content, count = re.subn(
+                  pattern,
+                  r"\1\n        classpath 'com.google.gms:google-services:4.4.4'",
+                  content,
+                  count=1
+              )
+              if count != 1:
+                  raise SystemExit("Google Services Gradle classpath not found")
+              root.write_text(content)
+
+          content = app.read_text()
+
+          if "com.google.gms.google-services" not in content:
+              app.write_text(
+                  content.rstrip() +
+                  "\n\napply plugin: 'com.google.gms.google-services'\n"
+              )
+
+          print("Firebase configured successfully.")
+          PY
+
       - name: Sync Capacitor
         working-directory: apps/admin-web
         run: pnpm exec cap sync android
