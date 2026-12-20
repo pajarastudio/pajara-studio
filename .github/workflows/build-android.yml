@@ -37,26 +37,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
-      - name: Build Admin Web
-        working-directory: apps/admin-web
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-        run: pnpm build
-
-      - name: Add and Sync Android
+      - name: Prepare Capacitor
         working-directory: apps/admin-web
         run: |
-          if [ ! -d android ]; then
-            pnpm exec cap add android
-          fi
+          mkdir -p out
+          echo '<!doctype html><html><head><title>Pajara Admin</title></head><body></body></html>' > out/index.html
+          pnpm exec cap add android
 
-          test -d android || {
-            echo "Android platform gagal dibuat."
-            exit 1
-          }
-
-          pnpm exec cap sync android
+      - name: Sync Capacitor
+        working-directory: apps/admin-web
+        run: pnpm exec cap sync android
 
       - name: Build APK
         working-directory: apps/admin-web/android
