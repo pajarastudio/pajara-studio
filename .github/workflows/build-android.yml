@@ -38,7 +38,11 @@ jobs:
         run: pnpm install --no-frozen-lockfile
 
       - name: Build Admin Web
-        run: pnpm --filter @pajara/admin-web build
+        working-directory: apps/admin-web
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: pnpm build
 
       - name: Add and Sync Android
         working-directory: apps/admin-web
