@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -50,15 +49,9 @@ export default function DashboardPage() {
     if (error || !data) return;
 
     setTotalOrders(data.length);
-    setNewOrders(
-      data.filter((order) => order.status === "pending").length
-    );
-    setProcessingOrders(
-      data.filter((order) => order.status === "processing").length
-    );
-    setCompletedOrders(
-      data.filter((order) => order.status === "completed").length
-    );
+    setNewOrders(data.filter((order) => order.status === "pending").length);
+    setProcessingOrders(data.filter((order) => order.status === "processing").length);
+    setCompletedOrders(data.filter((order) => order.status === "completed").length);
   }, []);
 
   const loadUnreadCount = useCallback(async (userId: string) => {
@@ -68,9 +61,7 @@ export default function DashboardPage() {
       .eq("user_id", userId)
       .eq("is_read", false);
 
-    if (!error) {
-      setUnreadCount(count ?? 0);
-    }
+    if (!error) setUnreadCount(count ?? 0);
   }, []);
 
   useEffect(() => {
@@ -81,30 +72,20 @@ export default function DashboardPage() {
         const { data: sessionData, error: sessionError } =
           await supabase.auth.getSession();
 
-        if (sessionError) {
+        if (sessionError || !sessionData.session?.user) {
           router.replace("/");
           return;
         }
 
-        const user = sessionData.session?.user;
+        const user = sessionData.session.user;
 
-        if (!user) {
-          router.replace("/");
-          return;
-        }
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles_v2")
+          .select("role")
+          .eq("id", user.id)
+          .single();
 
-        const { data: profile, error: profileError } =
-          await supabase
-            .from("profiles_v2")
-            .select("role")
-            .eq("id", user.id)
-            .single();
-
-        if (
-          profileError ||
-          !profile ||
-          profile.role !== "admin"
-        ) {
+        if (profileError || !profile || profile.role !== "admin") {
           await supabase.auth.signOut();
           router.replace("/");
           return;
@@ -119,9 +100,7 @@ export default function DashboardPage() {
           loadUnreadCount(user.id),
         ]);
 
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       } catch (error) {
         console.error("Gagal memuat dashboard:", error);
         router.replace("/");
@@ -289,8 +268,7 @@ export default function DashboardPage() {
                 height: "100%",
                 borderRadius: "20px",
                 background: "#2F6B45",
-                animation:
-                  "pajaraAdminProgress 1.3s ease-in-out infinite alternate",
+                animation: "pajaraAdminProgress 1.3s ease-in-out infinite alternate",
               }}
             />
           </div>
@@ -336,12 +314,8 @@ export default function DashboardPage() {
 
         <style jsx global>{`
           @keyframes pajaraAdminProgress {
-            from {
-              transform: translateX(-5px);
-            }
-            to {
-              transform: translateX(75px);
-            }
+            from { transform: translateX(-5px); }
+            to { transform: translateX(75px); }
           }
         `}</style>
       </main>
@@ -352,8 +326,8 @@ export default function DashboardPage() {
     <>
       <PushNotification />
 
-      <main className="pajara-page">
-        <header className="pajara-header">
+      <main className="pajara-page dashboard-enter">
+        <header className="pajara-header entrance-item">
           <div className="header-content">
             <div className="brand-row">
               <div className="brand-logo-wrap">
@@ -373,9 +347,7 @@ export default function DashboardPage() {
 
               <div className="brand-copy">
                 <p className="brand-name">PAJARA STUDIO</p>
-                <p className="brand-caption">
-                  BERAKAR DI TANAH PASUNDAN
-                </p>
+                <p className="brand-caption">BERAKAR DI TANAH PASUNDAN</p>
               </div>
 
               <button
@@ -415,8 +387,7 @@ export default function DashboardPage() {
                 <span>di ruang kerja.</span>
               </h1>
               <p className="header-description">
-                Kelola pesanan, jaga kualitas karya, dan tumbuhkan
-                perjalanan Pajara.
+                Kelola pesanan, jaga kualitas karya, dan tumbuhkan perjalanan Pajara.
               </p>
             </div>
 
@@ -429,7 +400,7 @@ export default function DashboardPage() {
         </header>
 
         <div className="pajara-content">
-          <section className="admin-greeting">
+          <section className="admin-greeting entrance-item">
             <div className="greeting-logo-wrap">
               <Image
                 src="/icon-512.png"
@@ -441,15 +412,13 @@ export default function DashboardPage() {
             </div>
 
             <div className="greeting-copy">
-              <p className="section-eyebrow">
-                SENANG MELIHATMU KEMBALI
-              </p>
+              <p className="section-eyebrow">SENANG MELIHATMU KEMBALI</p>
               <h2>Halo, Admin Pajara.</h2>
               <p className="admin-email">{adminEmail}</p>
             </div>
           </section>
 
-          <section className="statistics-section">
+          <section className="statistics-section entrance-item">
             <div className="section-heading">
               <div>
                 <p className="section-eyebrow">GAMBARAN PESANAN</p>
@@ -459,10 +428,11 @@ export default function DashboardPage() {
             </div>
 
             <div className="statistics-grid">
-              {stats.map((stat) => (
+              {stats.map((stat, index) => (
                 <article
                   key={stat.label}
-                  className={`stat-card stat-${stat.tone}`}
+                  className={`stat-card stat-${stat.tone} stat-entrance`}
+                  style={{ "--item-index": index } as React.CSSProperties}
                 >
                   <div className="stat-top">
                     <span className="stat-number">{stat.number}</span>
@@ -478,7 +448,7 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          <section className="workspace-section">
+          <section className="workspace-section entrance-item">
             <div className="workspace-decoration" aria-hidden="true" />
 
             <div className="workspace-content">
@@ -489,9 +459,7 @@ export default function DashboardPage() {
 
               <div className="workspace-title-row">
                 <div>
-                  <p className="workspace-kicker">
-                    DARI BRIEF MENJADI KARYA
-                  </p>
+                  <p className="workspace-kicker">DARI BRIEF MENJADI KARYA</p>
                   <h2>
                     Setiap karya
                     <br />
@@ -511,8 +479,7 @@ export default function DashboardPage() {
               </div>
 
               <p className="workspace-description">
-                Lihat permintaan desain, periksa brief pelanggan,
-                dan kelola proses pengerjaan dalam satu ruang.
+                Lihat permintaan desain, periksa brief pelanggan, dan kelola proses pengerjaan dalam satu ruang.
               </p>
 
               <button
@@ -526,13 +493,12 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          <section className="activity-section">
+          <section className="activity-section entrance-item">
             <div className="section-heading activity-heading">
               <div>
                 <p className="section-eyebrow">RUANG KERJA</p>
                 <h2>Aktivitas terbaru</h2>
               </div>
-
               <span className="activity-symbol">◷</span>
             </div>
 
@@ -542,8 +508,7 @@ export default function DashboardPage() {
               <div className="activity-copy">
                 <h3>Perjalanan Pajara berlanjut</h3>
                 <p>
-                  Pantau perubahan status dan perkembangan pesanan
-                  melalui halaman pesanan dan notifikasi.
+                  Pantau perubahan status dan perkembangan pesanan melalui halaman pesanan dan notifikasi.
                 </p>
               </div>
             </div>
@@ -557,12 +522,10 @@ export default function DashboardPage() {
             </button>
           </section>
 
-          <section className="account-section">
+          <section className="account-section entrance-item">
             <div>
               <p className="account-title">PAJARA STUDIO</p>
-              <p className="account-caption">
-                Desain yang punya arah.
-              </p>
+              <p className="account-caption">Desain yang punya arah.</p>
             </div>
 
             <button
@@ -575,7 +538,7 @@ export default function DashboardPage() {
             </button>
           </section>
 
-          <footer className="pajara-footer">
+          <footer className="pajara-footer entrance-item">
             <span>PAJARA STUDIO © 2026</span>
             <span>BERAKAR DI TANAH PASUNDAN.</span>
           </footer>
@@ -588,22 +551,67 @@ export default function DashboardPage() {
           padding-bottom: calc(100px + env(safe-area-inset-bottom));
           background: ${COLORS.background};
           color: ${COLORS.green};
-          font-family:
-            "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system,
+          font-family: "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system,
             BlinkMacSystemFont, sans-serif;
           -webkit-font-smoothing: antialiased;
+        }
+
+        /* ANIMASI MASUK DASHBOARD */
+        .dashboard-enter .entrance-item {
+          opacity: 0;
+          animation: pajaraEntrance 0.7s cubic-bezier(0.2, 0.75, 0.25, 1) forwards;
+        }
+
+        .dashboard-enter .pajara-header {
+          animation-delay: 0.05s;
+        }
+
+        .dashboard-enter .admin-greeting {
+          animation-delay: 0.18s;
+        }
+
+        .dashboard-enter .statistics-section {
+          animation-delay: 0.28s;
+        }
+
+        .dashboard-enter .workspace-section {
+          animation-delay: 0.4s;
+        }
+
+        .dashboard-enter .activity-section {
+          animation-delay: 0.5s;
+        }
+
+        .dashboard-enter .account-section {
+          animation-delay: 0.58s;
+        }
+
+        .dashboard-enter .pajara-footer {
+          animation-delay: 0.64s;
+        }
+
+        .stat-entrance {
+          opacity: 0;
+          animation: pajaraEntrance 0.65s cubic-bezier(0.2, 0.75, 0.25, 1) forwards;
+          animation-delay: calc(0.35s + var(--item-index) * 0.09s);
+        }
+
+        @keyframes pajaraEntrance {
+          from {
+            opacity: 0;
+            transform: translate3d(0, 22px, 0);
+          }
+          to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
         }
 
         .pajara-header {
           position: relative;
           overflow: hidden;
           border-radius: 0 0 26px 26px;
-          background: linear-gradient(
-            145deg,
-            #173923 0%,
-            #214d32 60%,
-            #2f6b45 100%
-          );
+          background: linear-gradient(145deg, #173923 0%, #214d32 60%, #2f6b45 100%);
           color: ${COLORS.cream};
           box-shadow: 0 8px 24px rgba(33, 77, 50, 0.08);
         }
@@ -623,7 +631,6 @@ export default function DashboardPage() {
           gap: 12px;
         }
 
-        /* LOGO HEADER PALING ATAS */
         .brand-logo-wrap {
           display: grid;
           width: 49px;
@@ -679,6 +686,12 @@ export default function DashboardPage() {
           background: rgba(247, 244, 238, 0.08);
           color: ${COLORS.cream};
           cursor: pointer;
+          transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .notification-shortcut:active {
+          transform: scale(0.92);
+          background: rgba(247, 244, 238, 0.2);
         }
 
         .notification-dot {
@@ -950,12 +963,7 @@ export default function DashboardPage() {
           overflow: hidden;
           margin-bottom: 27px;
           border-radius: 22px;
-          background: linear-gradient(
-            145deg,
-            #173923 0%,
-            #214d32 70%,
-            #2f6b45 100%
-          );
+          background: linear-gradient(145deg, #173923 0%, #214d32 70%, #2f6b45 100%);
           color: ${COLORS.cream};
           box-shadow: 0 10px 25px rgba(33, 77, 50, 0.1);
         }
@@ -1212,6 +1220,11 @@ export default function DashboardPage() {
           font-size: 10px;
           font-weight: 850;
           cursor: pointer;
+          transition: transform 0.2s ease;
+        }
+
+        .logout-button:active {
+          transform: scale(0.95);
         }
 
         .pajara-footer {
@@ -1308,7 +1321,15 @@ export default function DashboardPage() {
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .workspace-button {
+          .dashboard-enter .entrance-item,
+          .stat-entrance {
+            opacity: 1;
+            animation: none;
+          }
+
+          .notification-shortcut,
+          .workspace-button,
+          .logout-button {
             transition: none;
           }
         }
