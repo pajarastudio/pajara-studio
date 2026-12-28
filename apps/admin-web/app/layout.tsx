@@ -32,6 +32,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id">
+      <head>
+        <link
+          rel="preload"
+          href="/pajara-splash.mp4"
+          as="video"
+          type="video/mp4"
+        />
+      </head>
+
       <body>
         <SplashScreenManager />
         <ServiceWorkerRegister />
