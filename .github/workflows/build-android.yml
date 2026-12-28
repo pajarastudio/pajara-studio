@@ -167,12 +167,12 @@ jobs:
                   Image.Resampling.LANCZOS
               )
 
-              # Optical centering: shift slightly left and upward.
+              # Optical adjustment: move right and down.
               offset_x = round(size * 0.025)
               offset_y = round(size * 0.025)
 
-              x = (size - symbol.width) // 2 - offset_x
-              y = (size - symbol.height) // 2 - offset_y
+              x = (size - symbol.width) // 2 + offset_x
+              y = (size - symbol.height) // 2 + offset_y
 
               canvas.alpha_composite(symbol, (x, y))
               return canvas
@@ -274,7 +274,7 @@ jobs:
           print("Logo color: #113328")
           print("Legacy logo scale: 48%")
           print("Adaptive logo scale: 43%")
-          print("Logo offset: left 2.5%, up 2.5%")
+          print("Logo offset: right 2.5%, down 2.5%")
 
           PY
 
