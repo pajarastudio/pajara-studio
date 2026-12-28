@@ -25,7 +25,6 @@ export default function AdminLogin() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -38,10 +37,7 @@ export default function AdminLogin() {
         } = await supabase.auth.getSession();
 
         if (error) throw error;
-
-        if (!session?.user) {
-          return;
-        }
+        if (!session?.user || !active) return;
 
         const { data: profile, error: profileError } =
           await supabase
@@ -64,10 +60,6 @@ export default function AdminLogin() {
         router.replace("/dashboard");
       } catch (error) {
         console.error("Gagal memeriksa sesi admin:", error);
-      } finally {
-        if (active) {
-          setCheckingSession(false);
-        }
       }
     }
 
@@ -203,116 +195,102 @@ export default function AdminLogin() {
           </p>
         </div>
 
-        {checkingSession ? (
-          <p
-            style={{
-              textAlign: "center",
-              color: "#214d32",
-              fontSize: "14px",
-            }}
-          >
-            Memeriksa sesi admin...
-          </p>
-        ) : (
-          <>
-            <label
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                color: "#214d32",
-                fontWeight: "bold",
-              }}
-            >
-              Email Admin
-            </label>
+        <label
+          style={{
+            display: "block",
+            marginBottom: "8px",
+            color: "#214d32",
+            fontWeight: "bold",
+          }}
+        >
+          Email Admin
+        </label>
 
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Masukkan email admin"
-              style={{
-                width: "100%",
-                height: "50px",
-                padding: "0 14px",
-                marginBottom: "18px",
-                border: "1px solid #ddd",
-                borderRadius: "10px",
-                boxSizing: "border-box",
-                fontSize: "16px",
-              }}
-            />
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Masukkan email admin"
+          style={{
+            width: "100%",
+            height: "50px",
+            padding: "0 14px",
+            marginBottom: "18px",
+            border: "1px solid #ddd",
+            borderRadius: "10px",
+            boxSizing: "border-box",
+            fontSize: "16px",
+          }}
+        />
 
-            <label
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                color: "#214d32",
-                fontWeight: "bold",
-              }}
-            >
-              Password
-            </label>
+        <label
+          style={{
+            display: "block",
+            marginBottom: "8px",
+            color: "#214d32",
+            fontWeight: "bold",
+          }}
+        >
+          Password
+        </label>
 
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Masukkan password"
-              style={{
-                width: "100%",
-                height: "50px",
-                padding: "0 14px",
-                marginBottom: "12px",
-                border: "1px solid #ddd",
-                borderRadius: "10px",
-                boxSizing: "border-box",
-                fontSize: "16px",
-              }}
-            />
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Masukkan password"
+          style={{
+            width: "100%",
+            height: "50px",
+            padding: "0 14px",
+            marginBottom: "12px",
+            border: "1px solid #ddd",
+            borderRadius: "10px",
+            boxSizing: "border-box",
+            fontSize: "16px",
+          }}
+        />
 
-            <button
-              type="button"
-              onClick={handleLogin}
-              disabled={loading || resetLoading}
-              style={{
-                display: "block",
-                width: "100%",
-                height: "54px",
-                border: "none",
-                borderRadius: "10px",
-                background: loading ? "#8a9f91" : "#2f6b45",
-                color: "#ffffff",
-                fontSize: "16px",
-                fontWeight: "bold",
-                cursor: "pointer",
-                touchAction: "manipulation",
-              }}
-            >
-              {loading ? "Memproses..." : "Masuk sebagai Admin"}
-            </button>
+        <button
+          type="button"
+          onClick={handleLogin}
+          disabled={loading || resetLoading}
+          style={{
+            display: "block",
+            width: "100%",
+            height: "54px",
+            border: "none",
+            borderRadius: "10px",
+            background: loading ? "#8a9f91" : "#2f6b45",
+            color: "#ffffff",
+            fontSize: "16px",
+            fontWeight: "bold",
+            cursor: "pointer",
+            touchAction: "manipulation",
+          }}
+        >
+          {loading ? "Memproses..." : "Masuk sebagai Admin"}
+        </button>
 
-            <button
-              type="button"
-              onClick={handleResetPassword}
-              disabled={loading || resetLoading}
-              style={{
-                display: "block",
-                width: "100%",
-                marginTop: "14px",
-                border: "none",
-                background: "transparent",
-                color: "#8a6a4a",
-                fontSize: "14px",
-                fontWeight: "bold",
-                cursor: "pointer",
-                padding: "8px",
-              }}
-            >
-              {resetLoading ? "Mengirim..." : "Lupa Password?"}
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          onClick={handleResetPassword}
+          disabled={loading || resetLoading}
+          style={{
+            display: "block",
+            width: "100%",
+            marginTop: "14px",
+            border: "none",
+            background: "transparent",
+            color: "#8a6a4a",
+            fontSize: "14px",
+            fontWeight: "bold",
+            cursor: "pointer",
+            padding: "8px",
+          }}
+        >
+          {resetLoading ? "Mengirim..." : "Lupa Password?"}
+        </button>
 
         {message && (
           <p
