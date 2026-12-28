@@ -215,7 +215,7 @@ export default function BottomNavigation() {
     <>
       <nav className="bottom-navigation" aria-label="Navigasi utama">
         <div className="bottom-navigation-inner">
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.map((item, index) => {
             const selected =
               pathname === item.path ||
               (item.path !== "/dashboard" &&
@@ -240,6 +240,7 @@ export default function BottomNavigation() {
                 className={`nav-item ${
                   selected ? "nav-item-active" : ""
                 }`}
+                style={{ "--nav-index": index } as React.CSSProperties}
               >
                 <span className="nav-icon">
                   <NavIcon name={item.icon} />
@@ -261,26 +262,49 @@ export default function BottomNavigation() {
       <style jsx>{`
         .bottom-navigation {
           position: fixed;
-          right: 0;
-          bottom: 0;
-          left: 0;
           z-index: 1000;
-          padding: 9px 6px
-            calc(9px + env(safe-area-inset-bottom));
-          border-top: 1px solid rgba(228, 222, 213, 0.85);
-          background: rgba(255, 255, 255, 0.94);
-          box-shadow: 0 -6px 26px rgba(33, 77, 50, 0.055);
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
+          right: 12px;
+          bottom: calc(12px + env(safe-area-inset-bottom));
+          left: 12px;
+          max-width: 780px;
+          margin: 0 auto;
+          padding: 8px 7px;
+          overflow: visible;
+          border: 1px solid rgba(255, 255, 255, 0.72);
+          border-radius: 23px;
+          background:
+            linear-gradient(
+              145deg,
+              rgba(255, 255, 255, 0.88),
+              rgba(248, 247, 242, 0.76)
+            );
+          box-shadow:
+            0 12px 36px rgba(29, 52, 38, 0.13),
+            0 3px 10px rgba(29, 52, 38, 0.06),
+            inset 0 1px 0 rgba(255, 255, 255, 0.95);
+          backdrop-filter: blur(28px) saturate(170%);
+          -webkit-backdrop-filter: blur(28px) saturate(170%);
+          animation: navbar-enter 0.55s cubic-bezier(0.2, 0.8, 0.2, 1)
+            both;
+        }
+
+        .bottom-navigation::before {
+          position: absolute;
+          top: 1px;
+          right: 18%;
+          left: 18%;
+          height: 1px;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.95);
+          content: "";
+          pointer-events: none;
         }
 
         .bottom-navigation-inner {
           display: grid;
           grid-template-columns: repeat(8, minmax(0, 1fr));
-          gap: 2px;
+          gap: 3px;
           width: 100%;
-          max-width: 760px;
-          margin: 0 auto;
         }
 
         .nav-item {
@@ -294,26 +318,48 @@ export default function BottomNavigation() {
           gap: 5px;
           padding: 6px 1px;
           border: 1px solid transparent;
-          border-radius: 13px;
+          border-radius: 16px;
           background: transparent;
           color: #85877f;
           cursor: pointer;
           -webkit-tap-highlight-color: transparent;
           transition:
-            color 0.2s ease,
-            background 0.2s ease,
-            border-color 0.2s ease,
-            transform 0.2s ease;
+            color 0.25s ease,
+            background 0.25s ease,
+            border-color 0.25s ease,
+            transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+          animation: item-enter 0.45s ease both;
+          animation-delay: calc(var(--nav-index) * 35ms);
         }
 
         .nav-item:active {
-          transform: scale(0.96);
+          transform: scale(0.91);
         }
 
         .nav-item-active {
-          border-color: rgba(47, 107, 69, 0.08);
-          background: #edf3eb;
+          border-color: rgba(47, 107, 69, 0.1);
+          background: linear-gradient(
+            145deg,
+            rgba(232, 241, 231, 0.95),
+            rgba(222, 235, 222, 0.78)
+          );
           color: #214d32;
+          box-shadow:
+            inset 0 1px 2px rgba(255, 255, 255, 0.9),
+            0 2px 7px rgba(33, 77, 50, 0.06);
+        }
+
+        .nav-item-active::after {
+          position: absolute;
+          top: -4px;
+          left: 50%;
+          width: 15px;
+          height: 3px;
+          border-radius: 10px;
+          background: #2f6b45;
+          content: "";
+          transform: translateX(-50%);
+          box-shadow: 0 1px 5px rgba(47, 107, 69, 0.3);
         }
 
         .nav-icon {
@@ -330,14 +376,16 @@ export default function BottomNavigation() {
           width: 21px;
           height: 21px;
           transition:
-            width 0.2s ease,
-            height 0.2s ease;
+            transform 0.25s ease,
+            width 0.25s ease,
+            height 0.25s ease;
         }
 
         .nav-item-active .nav-icon :global(svg) {
           width: 22px;
           height: 22px;
           stroke-width: 1.9px;
+          transform: translateY(-1px);
         }
 
         .nav-label {
@@ -351,6 +399,9 @@ export default function BottomNavigation() {
           text-align: center;
           text-overflow: ellipsis;
           white-space: nowrap;
+          transition:
+            color 0.2s ease,
+            font-weight 0.2s ease;
         }
 
         .nav-item-active .nav-label {
@@ -360,20 +411,21 @@ export default function BottomNavigation() {
 
         .nav-badge {
           position: absolute;
-          top: 1px;
+          top: 0;
           right: calc(50% - 19px);
           display: grid;
           min-width: 16px;
           height: 16px;
           place-items: center;
           padding: 0 3px;
-          border: 2px solid #fff;
+          border: 2px solid rgba(255, 255, 255, 0.95);
           border-radius: 99px;
           background: #b45e48;
           color: #fff;
           font-size: 8px;
           font-weight: 800;
           line-height: 1;
+          box-shadow: 0 2px 5px rgba(100, 50, 35, 0.18);
         }
 
         .nav-item:focus-visible {
@@ -381,22 +433,46 @@ export default function BottomNavigation() {
           outline-offset: 2px;
         }
 
+        @keyframes navbar-enter {
+          from {
+            opacity: 0;
+            transform: translateY(18px) scale(0.97);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        @keyframes item-enter {
+          from {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
         @media (max-width: 380px) {
           .bottom-navigation {
-            padding-right: 2px;
-            padding-left: 2px;
+            right: 7px;
+            left: 7px;
+            padding: 7px 4px;
+            border-radius: 20px;
           }
 
           .bottom-navigation-inner {
-            gap: 0;
+            gap: 1px;
           }
 
           .nav-item {
-            min-height: 54px;
+            min-height: 53px;
             gap: 4px;
             padding-right: 0;
             padding-left: 0;
-            border-radius: 8px;
+            border-radius: 13px;
           }
 
           .nav-icon {
@@ -421,6 +497,11 @@ export default function BottomNavigation() {
         }
 
         @media (prefers-reduced-motion: reduce) {
+          .bottom-navigation,
+          .nav-item {
+            animation: none;
+          }
+
           .nav-item,
           .nav-icon :global(svg) {
             transition: none;
