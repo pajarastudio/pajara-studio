@@ -1,4 +1,3 @@
-
 name: Build Pajara Admin APK
 
 on:
@@ -63,7 +62,6 @@ jobs:
           app = Path("android/app/build.gradle")
 
           content = root.read_text()
-
           if "com.google.gms:google-services" not in content:
               pattern = r"(buildscript\s*\{[\s\S]*?dependencies\s*\{)"
               content, count = re.subn(
@@ -192,7 +190,7 @@ jobs:
           content = styles.read_text()
 
           replacement = '''<style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
-                  <item name="android:background">@drawable/splash</item>
+                  <item name="android:windowBackground">@drawable/splash</item>
               </style>'''
 
           pattern = (
@@ -246,6 +244,7 @@ jobs:
           test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           test -f android/app/google-services.json
+          grep -q 'android:windowBackground">@drawable/splash' android/app/src/main/res/values/styles.xml
           echo "Native assets and Firebase configuration verified."
 
       - name: Build APK
