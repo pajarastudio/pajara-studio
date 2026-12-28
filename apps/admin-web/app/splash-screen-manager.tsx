@@ -7,16 +7,19 @@ import { SplashScreen } from "@capacitor/splash-screen";
 
 export default function SplashScreenManager() {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [visible, setVisible] = useState(
-    Capacitor.isNativePlatform()
-  );
+
+  // Harus true sejak server render agar halaman login tidak terlihat.
+  const [visible, setVisible] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!Capacitor.isNativePlatform()) {
+      setVisible(false);
+      return;
+    }
 
     let finished = false;
-    let ready = false;
+    let started = false;
 
     const finishSplash = async () => {
       if (finished) return;
@@ -27,40 +30,32 @@ export default function SplashScreenManager() {
       try {
         await SplashScreen.hide();
       } catch (error) {
-        console.error("Splash screen error:", error);
+        console.error("Splash hide error:", error);
       }
     };
 
-    const handleReady = async () => {
-      if (finished || ready) return;
-      ready = true;
+    const startVideo = async () => {
+      if (started || finished) return;
+      started = true;
 
       setVideoReady(true);
 
       try {
         await SplashScreen.hide();
+
+        if (finished) return;
+
+        await videoRef.current?.play();
       } catch (error) {
-        console.error("Native splash error:", error);
-      }
-
-      if (finished) return;
-
-      const video = videoRef.current;
-
-      if (video) {
-        try {
-          await video.play();
-        } catch (error) {
-          console.error("Video playback error:", error);
-          await finishSplash();
-        }
+        console.error("Splash video error:", error);
+        await finishSplash();
       }
     };
 
     const video = videoRef.current;
 
     if (video) {
-      video.addEventListener("canplay", handleReady);
+      video.addEventListener("canplay", startVideo);
       video.addEventListener("ended", finishSplash);
       video.addEventListener("error", finishSplash);
     }
@@ -73,7 +68,7 @@ export default function SplashScreenManager() {
       window.clearTimeout(fallback);
 
       if (video) {
-        video.removeEventListener("canplay", handleReady);
+        video.removeEventListener("canplay", startVideo);
         video.removeEventListener("ended", finishSplash);
         video.removeEventListener("error", finishSplash);
       }
