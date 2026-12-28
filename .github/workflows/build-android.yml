@@ -112,7 +112,7 @@ jobs:
               if not source.exists():
                   raise SystemExit(f"Missing asset: {source}")
 
-          # Splash image
+          # Simpan aset splash lama, tetapi jangan gunakan sebagai launch background.
           splash_dir = base / "drawable-nodpi"
           splash_dir.mkdir(parents=True, exist_ok=True)
 
@@ -189,7 +189,7 @@ jobs:
           (adaptive / "ic_launcher.xml").write_text(adaptive_xml)
           (adaptive / "ic_launcher_round.xml").write_text(adaptive_xml)
 
-          # Launch theme
+          # Launch theme: warna polos, tanpa gambar splash native.
           styles = values / "styles.xml"
 
           if not styles.exists():
@@ -198,7 +198,8 @@ jobs:
           content = styles.read_text()
 
           replacement = '''<style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
-                  <item name="android:background">@drawable/splash</item>
+                  <item name="android:windowBackground">#061f17</item>
+                  <item name="android:background">#061f17</item>
               </style>'''
 
           pattern = (
@@ -231,12 +232,9 @@ jobs:
           if "AppTheme.NoActionBarLaunch" not in manifest_content:
               raise SystemExit("Launch theme missing from manifest")
 
-          print("Pajara splash screen restored.")
-          print("Pajara launcher icons generated.")
+          print("Pajara native branding configured.")
           print("\nFinal styles.xml:")
           print(styles.read_text())
-          print("\nAndroidManifest.xml:")
-          print(manifest_content)
           PY
 
       - name: Verify Native Branding
@@ -249,8 +247,14 @@ jobs:
           test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           test -f android/app/google-services.json
 
-          grep -q 'android:background">@drawable/splash' \
+          grep -q 'android:windowBackground">#061f17' \
             android/app/src/main/res/values/styles.xml
+
+          if grep -q 'android:background">@drawable/splash' \
+            android/app/src/main/res/values/styles.xml; then
+            echo "Old native splash reference still exists."
+            exit 1
+          fi
 
           echo "Native branding and Firebase verified."
 
