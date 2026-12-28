@@ -44,3 +44,17 @@ a {
 img {
   max-width: 100%;
 }
+
+
+html,
+body {
+  background-color: #061f17 !important;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+}
