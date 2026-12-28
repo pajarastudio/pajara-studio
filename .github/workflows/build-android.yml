@@ -122,7 +122,7 @@ jobs:
           with Image.open(splash_source) as image:
               image.convert("RGBA").save(splash_dir / "splash.png")
 
-          # Extract Pajara symbol from the cream background.
+          # Extract Pajara symbol.
           with Image.open(icon_source) as image:
               source = image.convert("RGB")
 
@@ -160,7 +160,10 @@ jobs:
 
               symbol = logo.copy()
               symbol.thumbnail(
-                  (round(size * logo_ratio), round(size * logo_ratio)),
+                  (
+                      round(size * logo_ratio),
+                      round(size * logo_ratio)
+                  ),
                   Image.Resampling.LANCZOS
               )
 
@@ -170,7 +173,6 @@ jobs:
               canvas.alpha_composite(symbol, (x, y))
               return canvas
 
-          # Generate legacy and adaptive icon assets.
           densities = {
               "mdpi": 1,
               "hdpi": 1.5,
@@ -183,24 +185,24 @@ jobs:
               folder = base / f"mipmap-{density}"
               folder.mkdir(parents=True, exist_ok=True)
 
-              # Legacy icon: cream background + green symbol.
+              # Legacy launcher icon: smaller symbol.
               legacy_size = round(48 * scale)
 
               legacy = make_icon(
                   legacy_size,
-                  0.68,
+                  0.48,
                   CREAM
               )
 
               legacy.save(folder / "ic_launcher.png")
               legacy.save(folder / "ic_launcher_round.png")
 
-              # Adaptive foreground: transparent background.
+              # Adaptive foreground: smaller symbol and wider spacing.
               adaptive_size = round(108 * scale)
 
               foreground = make_icon(
                   adaptive_size,
-                  0.61,
+                  0.43,
                   (0, 0, 0, 0)
               )
 
@@ -208,7 +210,7 @@ jobs:
                   folder / "ic_launcher_foreground.png"
               )
 
-          # Adaptive icon background.
+          # Adaptive background.
           values = base / "values"
           values.mkdir(parents=True, exist_ok=True)
 
@@ -266,6 +268,8 @@ jobs:
           print("Pajara native branding configured.")
           print("Icon background: #F7F4EE")
           print("Logo color: #113328")
+          print("Legacy logo scale: 48%")
+          print("Adaptive logo scale: 43%")
 
           PY
 
