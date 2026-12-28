@@ -1,3 +1,4 @@
+
 name: Build Pajara Admin APK
 
 on:
@@ -62,6 +63,7 @@ jobs:
           app = Path("android/app/build.gradle")
 
           content = root.read_text()
+
           if "com.google.gms:google-services" not in content:
               pattern = r"(buildscript\s*\{[\s\S]*?dependencies\s*\{)"
               content, count = re.subn(
@@ -70,8 +72,10 @@ jobs:
                   content,
                   count=1
               )
+
               if count != 1:
                   raise SystemExit("Google Services classpath not found")
+
               root.write_text(content)
 
           content = app.read_text()
@@ -84,6 +88,10 @@ jobs:
 
           print("Firebase configured.")
           PY
+
+      - name: Sync Capacitor
+        working-directory: apps/admin-web
+        run: pnpm exec cap sync android
 
       - name: Restore Pajara Native Branding
         working-directory: apps/admin-web
@@ -104,7 +112,7 @@ jobs:
               if not source.exists():
                   raise SystemExit(f"Missing asset: {source}")
 
-          # Native splash screen
+          # Splash image
           splash_dir = base / "drawable-nodpi"
           splash_dir.mkdir(parents=True, exist_ok=True)
 
@@ -181,7 +189,7 @@ jobs:
           (adaptive / "ic_launcher.xml").write_text(adaptive_xml)
           (adaptive / "ic_launcher_round.xml").write_text(adaptive_xml)
 
-          # Restore native launch theme
+          # Launch theme
           styles = values / "styles.xml"
 
           if not styles.exists():
@@ -190,7 +198,7 @@ jobs:
           content = styles.read_text()
 
           replacement = '''<style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
-                  <item name="android:windowBackground">@drawable/splash</item>
+                  <item name="android:background">@drawable/splash</item>
               </style>'''
 
           pattern = (
@@ -207,12 +215,12 @@ jobs:
 
           if count != 1:
               raise SystemExit(
-                  "Could not find AppTheme.NoActionBarLaunch in styles.xml"
+                  "Could not find AppTheme.NoActionBarLaunch"
               )
 
           styles.write_text(content)
 
-          # Verify Android manifest uses launch theme
+          # Manifest verification
           manifest = Path("android/app/src/main/AndroidManifest.xml")
 
           if not manifest.exists():
@@ -221,9 +229,7 @@ jobs:
           manifest_content = manifest.read_text()
 
           if "AppTheme.NoActionBarLaunch" not in manifest_content:
-              raise SystemExit(
-                  "Launch theme not found in AndroidManifest.xml"
-              )
+              raise SystemExit("Launch theme missing from manifest")
 
           print("Pajara splash screen restored.")
           print("Pajara launcher icons generated.")
@@ -233,19 +239,20 @@ jobs:
           print(manifest_content)
           PY
 
-      - name: Sync Capacitor
-        working-directory: apps/admin-web
-        run: pnpm exec cap sync android
-
       - name: Verify Native Branding
         working-directory: apps/admin-web
         run: |
+          set -e
+
           test -f android/app/src/main/res/drawable-nodpi/splash.png
           test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           test -f android/app/google-services.json
-          grep -q 'android:windowBackground">@drawable/splash' android/app/src/main/res/values/styles.xml
-          echo "Native assets and Firebase configuration verified."
+
+          grep -q 'android:background">@drawable/splash' \
+            android/app/src/main/res/values/styles.xml
+
+          echo "Native branding and Firebase verified."
 
       - name: Build APK
         working-directory: apps/admin-web/android
