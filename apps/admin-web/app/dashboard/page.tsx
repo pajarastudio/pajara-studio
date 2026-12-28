@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -30,6 +31,645 @@ const COLORS = {
   cream: "#F7F4EE",
 };
 
+function DashboardSkeleton() {
+  return (
+    <main className="pajara-page skeleton-page">
+      <header className="pajara-header skeleton-header">
+        <div className="header-content">
+          <div className="brand-row">
+            <div className="skeleton skeleton-logo" />
+
+            <div className="brand-copy">
+              <div className="skeleton skeleton-brand" />
+              <div className="skeleton skeleton-caption" />
+            </div>
+
+            <div className="skeleton skeleton-notification" />
+          </div>
+
+          <div className="header-heading">
+            <div className="skeleton skeleton-eyebrow" />
+            <div className="skeleton skeleton-heading" />
+            <div className="skeleton skeleton-heading second" />
+            <div className="skeleton skeleton-description" />
+          </div>
+
+          <div className="header-bottom">
+            <div className="skeleton skeleton-header-line" />
+          </div>
+        </div>
+      </header>
+
+      <div className="pajara-content">
+        <section className="admin-greeting skeleton-greeting">
+          <div className="skeleton skeleton-greeting-logo" />
+
+          <div className="greeting-copy">
+            <div className="skeleton skeleton-greeting-eyebrow" />
+            <div className="skeleton skeleton-greeting-title" />
+            <div className="skeleton skeleton-email" />
+          </div>
+        </section>
+
+        <section className="statistics-section">
+          <div className="section-heading">
+            <div>
+              <div className="skeleton skeleton-section-label" />
+              <div className="skeleton skeleton-section-title" />
+            </div>
+            <div className="skeleton skeleton-index" />
+          </div>
+
+          <div className="statistics-grid">
+            {[1, 2, 3, 4].map((item) => (
+              <div className="stat-card skeleton-stat" key={item}>
+                <div className="stat-top">
+                  <div className="skeleton skeleton-stat-number" />
+                  <div className="skeleton skeleton-stat-icon" />
+                </div>
+
+                <div className="skeleton skeleton-stat-value" />
+                <div className="skeleton skeleton-stat-title" />
+                <div className="skeleton skeleton-stat-detail" />
+                <div className="skeleton-stat-bottom" />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="workspace-section skeleton-workspace">
+          <div className="workspace-content">
+            <div className="workspace-topline">
+              <div className="skeleton skeleton-workspace-label" />
+              <div className="skeleton skeleton-workspace-index" />
+            </div>
+
+            <div className="workspace-title-row">
+              <div>
+                <div className="skeleton skeleton-workspace-kicker" />
+                <div className="skeleton skeleton-workspace-title" />
+                <div className="skeleton skeleton-workspace-title second" />
+              </div>
+              <div className="skeleton skeleton-workspace-logo" />
+            </div>
+
+            <div className="skeleton skeleton-workspace-description" />
+            <div className="skeleton skeleton-workspace-button" />
+          </div>
+        </section>
+
+        <section className="activity-section skeleton-activity">
+          <div className="section-heading">
+            <div>
+              <div className="skeleton skeleton-section-label" />
+              <div className="skeleton skeleton-section-title" />
+            </div>
+          </div>
+
+          <div className="activity-content">
+            <div className="skeleton skeleton-activity-icon" />
+            <div className="activity-copy">
+              <div className="skeleton skeleton-activity-title" />
+              <div className="skeleton skeleton-activity-description" />
+              <div className="skeleton skeleton-activity-description short" />
+            </div>
+          </div>
+
+          <div className="skeleton skeleton-activity-link" />
+        </section>
+
+        <div className="skeleton-account">
+          <div>
+            <div className="skeleton skeleton-account-title" />
+            <div className="skeleton skeleton-account-caption" />
+          </div>
+          <div className="skeleton skeleton-logout" />
+        </div>
+
+        <footer className="pajara-footer">
+          <div className="skeleton skeleton-footer" />
+          <div className="skeleton skeleton-footer second" />
+        </footer>
+      </div>
+
+      <style jsx>{`
+        .skeleton-page {
+          min-height: 100vh;
+          padding-bottom: calc(100px + env(safe-area-inset-bottom));
+          background: ${COLORS.background};
+          color: ${COLORS.green};
+          font-family: "DM Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+          -webkit-font-smoothing: antialiased;
+        }
+
+        .skeleton-header {
+          background: linear-gradient(145deg, #173923, #214d32 65%, #2f6b45);
+        }
+
+        .skeleton-header .header-content {
+          width: 100%;
+          max-width: 1080px;
+          margin: 0 auto;
+          padding: 22px 20px 19px;
+        }
+
+        .brand-row {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .brand-copy {
+          flex: 1;
+        }
+
+        .skeleton {
+          position: relative;
+          overflow: hidden;
+          background: rgba(33, 77, 50, 0.09);
+          border-radius: 8px;
+        }
+
+        .skeleton::after {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            105deg,
+            transparent 20%,
+            rgba(255, 255, 255, 0.55) 48%,
+            transparent 75%
+          );
+          content: "";
+          transform: translateX(-100%);
+          animation: skeletonShimmer 1.5s ease-in-out infinite;
+        }
+
+        .skeleton-logo {
+          width: 49px;
+          height: 49px;
+          flex-shrink: 0;
+          border: 1px solid rgba(247, 244, 238, 0.2);
+          border-radius: 17px;
+          background: rgba(255, 255, 255, 0.14);
+        }
+
+        .skeleton-brand {
+          width: 125px;
+          height: 10px;
+          background: rgba(255, 255, 255, 0.25);
+        }
+
+        .skeleton-caption {
+          width: 145px;
+          height: 7px;
+          margin-top: 8px;
+          background: rgba(255, 255, 255, 0.15);
+        }
+
+        .skeleton-notification {
+          width: 40px;
+          height: 40px;
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          border-radius: 12px;
+          background: rgba(255, 255, 255, 0.12);
+        }
+
+        .header-heading {
+          padding: 35px 0 28px;
+        }
+
+        .skeleton-header .skeleton {
+          background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .skeleton-header .skeleton::after {
+          background: linear-gradient(
+            105deg,
+            transparent 20%,
+            rgba(255, 255, 255, 0.24) 48%,
+            transparent 75%
+          );
+        }
+
+        .skeleton-eyebrow {
+          width: 125px;
+          height: 8px;
+          margin-bottom: 16px;
+        }
+
+        .skeleton-heading {
+          width: 230px;
+          max-width: 75%;
+          height: 31px;
+          margin-bottom: 9px;
+          border-radius: 6px;
+        }
+
+        .skeleton-heading.second {
+          width: 190px;
+        }
+
+        .skeleton-description {
+          width: 260px;
+          max-width: 90%;
+          height: 8px;
+          margin-top: 17px;
+        }
+
+        .header-bottom {
+          padding-top: 14px;
+          border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .skeleton-header-line {
+          width: 100%;
+          height: 6px;
+          background: rgba(255, 255, 255, 0.13) !important;
+        }
+
+        .pajara-content {
+          width: 100%;
+          max-width: 1080px;
+          margin: 0 auto;
+          padding: 20px 16px 0;
+        }
+
+        .skeleton-greeting {
+          display: flex;
+          align-items: center;
+          gap: 13px;
+          padding: 16px;
+          margin-bottom: 27px;
+          border: 1px solid ${COLORS.border};
+          border-radius: 18px;
+          background: ${COLORS.cream};
+        }
+
+        .skeleton-greeting-logo {
+          width: 54px;
+          height: 54px;
+          flex-shrink: 0;
+          border-radius: 16px;
+        }
+
+        .greeting-copy {
+          flex: 1;
+        }
+
+        .skeleton-greeting-eyebrow {
+          width: 145px;
+          height: 7px;
+        }
+
+        .skeleton-greeting-title {
+          width: 165px;
+          height: 17px;
+          margin-top: 9px;
+        }
+
+        .skeleton-email {
+          width: 125px;
+          height: 7px;
+          margin-top: 8px;
+        }
+
+        .statistics-section {
+          margin-bottom: 27px;
+        }
+
+        .section-heading {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 12px;
+          margin-bottom: 14px;
+        }
+
+        .skeleton-section-label {
+          width: 120px;
+          height: 7px;
+        }
+
+        .skeleton-section-title {
+          width: 175px;
+          height: 21px;
+          margin-top: 9px;
+        }
+
+        .skeleton-index {
+          width: 43px;
+          height: 8px;
+          margin-bottom: 5px;
+        }
+
+        .statistics-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .skeleton-stat {
+          min-height: 150px;
+          padding: 14px;
+          border: 1px solid rgba(255, 255, 255, 0.8);
+          border-radius: 19px;
+          background: rgba(255, 255, 255, 0.64);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          box-shadow: 0 8px 24px rgba(33, 77, 50, 0.04);
+        }
+
+        .skeleton-stat .skeleton {
+          background: rgba(33, 77, 50, 0.09);
+        }
+
+        .stat-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .skeleton-stat-number {
+          width: 20px;
+          height: 7px;
+        }
+
+        .skeleton-stat-icon {
+          width: 25px;
+          height: 25px;
+          border-radius: 8px;
+        }
+
+        .skeleton-stat-value {
+          width: 65px;
+          height: 30px;
+          margin-top: 14px;
+          border-radius: 6px;
+        }
+
+        .skeleton-stat-title {
+          width: 85%;
+          height: 9px;
+          margin-top: 10px;
+        }
+
+        .skeleton-stat-detail {
+          width: 75%;
+          height: 7px;
+          margin-top: 8px;
+        }
+
+        .skeleton-stat-bottom {
+          height: 3px;
+          margin: 13px -14px -14px;
+          background: rgba(47, 107, 69, 0.25);
+        }
+
+        .skeleton-workspace {
+          overflow: hidden;
+          margin-bottom: 27px;
+          border-radius: 22px;
+          background: linear-gradient(145deg, #173923, #214d32 70%, #2f6b45);
+        }
+
+        .workspace-content {
+          padding: 20px;
+        }
+
+        .workspace-topline {
+          display: flex;
+          justify-content: space-between;
+          padding-bottom: 14px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .skeleton-workspace-label {
+          width: 125px;
+          height: 7px;
+          background: rgba(255, 255, 255, 0.17);
+        }
+
+        .skeleton-workspace-index {
+          width: 18px;
+          height: 7px;
+          background: rgba(255, 255, 255, 0.17);
+        }
+
+        .workspace-title-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin-top: 23px;
+        }
+
+        .skeleton-workspace-kicker {
+          width: 145px;
+          height: 7px;
+          background: rgba(255, 255, 255, 0.17);
+        }
+
+        .skeleton-workspace-title {
+          width: 175px;
+          max-width: 100%;
+          height: 25px;
+          margin-top: 12px;
+          background: rgba(255, 255, 255, 0.2);
+        }
+
+        .skeleton-workspace-title.second {
+          width: 135px;
+          margin-top: 8px;
+        }
+
+        .skeleton-workspace-logo {
+          width: 64px;
+          height: 64px;
+          flex-shrink: 0;
+          border-radius: 19px;
+          background: rgba(255, 255, 255, 0.17);
+        }
+
+        .skeleton-workspace-description {
+          width: 85%;
+          max-width: 330px;
+          height: 8px;
+          margin-top: 19px;
+          background: rgba(255, 255, 255, 0.17);
+        }
+
+        .skeleton-workspace-button {
+          width: 100%;
+          height: 47px;
+          margin-top: 19px;
+          border-radius: 12px;
+          background: rgba(247, 244, 238, 0.3);
+        }
+
+        .skeleton-activity {
+          margin-bottom: 21px;
+          padding: 18px;
+          border: 1px solid ${COLORS.border};
+          border-radius: 19px;
+          background: ${COLORS.cream};
+        }
+
+        .skeleton-activity .section-heading {
+          margin-bottom: 16px;
+        }
+
+        .skeleton-activity .activity-content {
+          display: flex;
+          align-items: flex-start;
+          gap: 11px;
+          padding: 14px 0;
+          border-top: 1px solid ${COLORS.border};
+          border-bottom: 1px solid ${COLORS.border};
+        }
+
+        .skeleton-activity-icon {
+          width: 36px;
+          height: 36px;
+          flex-shrink: 0;
+          border-radius: 11px;
+        }
+
+        .skeleton-activity-title {
+          width: 165px;
+          height: 9px;
+        }
+
+        .skeleton-activity-description {
+          width: 220px;
+          max-width: 100%;
+          height: 7px;
+          margin-top: 9px;
+        }
+
+        .skeleton-activity-description.short {
+          width: 155px;
+          margin-top: 7px;
+        }
+
+        .skeleton-activity-link {
+          width: 95px;
+          height: 8px;
+          margin-top: 17px;
+        }
+
+        .skeleton-account {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 14px;
+          padding: 17px 0;
+          border-top: 1px solid #ddd4c8;
+          border-bottom: 1px solid #ddd4c8;
+        }
+
+        .skeleton-account-title {
+          width: 110px;
+          height: 8px;
+        }
+
+        .skeleton-account-caption {
+          width: 130px;
+          height: 8px;
+          margin-top: 8px;
+        }
+
+        .skeleton-logout {
+          width: 65px;
+          height: 37px;
+          border-radius: 11px;
+        }
+
+        .pajara-footer {
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 19px 2px 5px;
+        }
+
+        .skeleton-footer {
+          width: 105px;
+          height: 7px;
+        }
+
+        .skeleton-footer.second {
+          width: 125px;
+        }
+
+        @keyframes skeletonShimmer {
+          100% {
+            transform: translateX(100%);
+          }
+        }
+
+        @media (min-width: 700px) {
+          .skeleton-header .header-content {
+            padding: 28px 32px 23px;
+          }
+
+          .header-heading {
+            padding: 43px 0 35px;
+          }
+
+          .pajara-content {
+            padding: 25px 28px 0;
+          }
+
+          .statistics-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+          }
+
+          .skeleton-stat {
+            min-height: 175px;
+            padding: 17px;
+          }
+
+          .skeleton-stat-bottom {
+            margin-right: -17px;
+            margin-left: -17px;
+            margin-bottom: -17px;
+          }
+
+          .workspace-content {
+            padding: 27px;
+          }
+
+          .skeleton-activity {
+            padding: 22px;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .skeleton-greeting {
+            gap: 10px;
+            padding: 13px;
+          }
+
+          .skeleton-footer {
+            width: 90px;
+          }
+
+          .skeleton-footer.second {
+            width: 105px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .skeleton::after {
+            animation: none;
+            opacity: 0;
+          }
+        }
+      `}</style>
+    </main>
+  );
+}
+
 export default function DashboardPage() {
   const router = useRouter();
 
@@ -50,8 +690,12 @@ export default function DashboardPage() {
 
     setTotalOrders(data.length);
     setNewOrders(data.filter((order) => order.status === "pending").length);
-    setProcessingOrders(data.filter((order) => order.status === "processing").length);
-    setCompletedOrders(data.filter((order) => order.status === "completed").length);
+    setProcessingOrders(
+      data.filter((order) => order.status === "processing").length
+    );
+    setCompletedOrders(
+      data.filter((order) => order.status === "completed").length
+    );
   }, []);
 
   const loadUnreadCount = useCallback(async (userId: string) => {
@@ -150,177 +794,7 @@ export default function DashboardPage() {
     },
   ];
 
-  if (loading) {
-    return (
-      <main
-        style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 2147483647,
-          width: "100%",
-          height: "100%",
-          minHeight: "100dvh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          overflow: "hidden",
-          padding: "24px",
-          boxSizing: "border-box",
-          background: "#F1ECE6",
-          color: "#214D32",
-          fontFamily: "Arial, Helvetica, sans-serif",
-          WebkitFontSmoothing: "antialiased",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            width: "100%",
-            maxWidth: "300px",
-            flexDirection: "column",
-            alignItems: "center",
-            textAlign: "center",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              width: "82px",
-              height: "82px",
-              flexShrink: 0,
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "12px",
-              boxSizing: "border-box",
-              border: "1px solid rgba(138,106,74,0.4)",
-              borderRadius: "22px",
-              background: "#FFFFFF",
-              boxShadow: "0 8px 24px rgba(33,77,50,0.07)",
-            }}
-          >
-            <Image
-              src="/icon-512.png"
-              alt="Pajara Studio"
-              width={58}
-              height={58}
-              priority
-              unoptimized
-              style={{
-                display: "block",
-                width: "58px",
-                height: "58px",
-                minWidth: "58px",
-                maxWidth: "58px",
-                objectFit: "contain",
-                flexShrink: 0,
-              }}
-            />
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              marginTop: "24px",
-            }}
-          >
-            <p
-              style={{
-                margin: 0,
-                fontSize: "12px",
-                lineHeight: "18px",
-                fontWeight: 800,
-                letterSpacing: "2.5px",
-                color: "#214D32",
-              }}
-            >
-              PAJARA ADMIN
-            </p>
-
-            <p
-              style={{
-                margin: "6px 0 0",
-                fontSize: "8px",
-                lineHeight: "14px",
-                fontWeight: 700,
-                letterSpacing: "1.8px",
-                color: "#8A6A4A",
-              }}
-            >
-              MANAGEMENT WORKSPACE
-            </p>
-          </div>
-
-          <div
-            style={{
-              width: "110px",
-              height: "3px",
-              marginTop: "32px",
-              overflow: "hidden",
-              borderRadius: "20px",
-              background: "#DED9D0",
-            }}
-          >
-            <div
-              style={{
-                width: "38%",
-                height: "100%",
-                borderRadius: "20px",
-                background: "#2F6B45",
-                animation: "pajaraAdminProgress 1.3s ease-in-out infinite alternate",
-              }}
-            />
-          </div>
-
-          <h1
-            style={{
-              margin: "20px 0 0",
-              fontFamily: "Georgia, 'Times New Roman', serif",
-              fontSize: "21px",
-              lineHeight: "29px",
-              fontWeight: 400,
-              letterSpacing: "-0.4px",
-              color: "#214D32",
-            }}
-          >
-            Menyiapkan ruang kerja
-          </h1>
-
-          <p
-            style={{
-              margin: "8px 0 0",
-              fontSize: "11px",
-              lineHeight: "19px",
-              color: "#777D75",
-            }}
-          >
-            Sebentar, kami sedang menyiapkan dashboard.
-          </p>
-
-          <p
-            style={{
-              margin: "42px 0 0",
-              fontSize: "8px",
-              lineHeight: "14px",
-              fontWeight: 700,
-              letterSpacing: "1.8px",
-              color: "#8A6A4A",
-            }}
-          >
-            DESAIN YANG PUNYA ARAH.
-          </p>
-        </div>
-
-        <style jsx global>{`
-          @keyframes pajaraAdminProgress {
-            from { transform: translateX(-5px); }
-            to { transform: translateX(75px); }
-          }
-        `}</style>
-      </main>
-    );
-  }
+  if (loading) return <DashboardSkeleton />;
 
   return (
     <>
@@ -556,7 +1030,6 @@ export default function DashboardPage() {
           -webkit-font-smoothing: antialiased;
         }
 
-        /* ANIMASI MASUK DASHBOARD */
         .dashboard-enter .entrance-item {
           opacity: 0;
           animation: pajaraEntrance 0.7s cubic-bezier(0.2, 0.75, 0.25, 1) forwards;
@@ -877,18 +1350,32 @@ export default function DashboardPage() {
           min-height: 150px;
           padding: 14px;
           overflow: hidden;
-          border: 1px solid ${COLORS.border};
-          border-radius: 17px;
-          background: ${COLORS.white};
+          border: 1px solid rgba(255, 255, 255, 0.75);
+          border-radius: 19px;
+          background: rgba(255, 255, 255, 0.64);
+          backdrop-filter: blur(18px) saturate(135%);
+          -webkit-backdrop-filter: blur(18px) saturate(135%);
+          box-shadow:
+            0 8px 24px rgba(33, 77, 50, 0.045),
+            inset 0 1px 0 rgba(255, 255, 255, 0.85);
+          transition:
+            transform 0.25s ease,
+            box-shadow 0.25s ease,
+            border-color 0.25s ease;
+        }
+
+        .stat-card:active {
+          transform: scale(0.985);
         }
 
         .stat-brown {
-          border-color: #e7d8c7;
-          background: #f8f1e9;
+          border-color: rgba(138, 106, 74, 0.2);
+          background: rgba(248, 241, 233, 0.72);
         }
 
         .stat-cream {
-          background: #f8f6f0;
+          border-color: rgba(185, 201, 179, 0.38);
+          background: rgba(248, 246, 240, 0.76);
         }
 
         .stat-top {
@@ -906,11 +1393,12 @@ export default function DashboardPage() {
 
         .stat-mark {
           display: grid;
-          width: 24px;
-          height: 24px;
+          width: 27px;
+          height: 27px;
           place-items: center;
-          border: 1px solid ${COLORS.border};
-          border-radius: 8px;
+          border: 1px solid rgba(47, 107, 69, 0.13);
+          border-radius: 9px;
+          background: rgba(255, 255, 255, 0.48);
           color: ${COLORS.greenLight};
           font-size: 12px;
         }
@@ -946,16 +1434,28 @@ export default function DashboardPage() {
           bottom: 0;
           left: 0;
           height: 3px;
-          background: ${COLORS.greenLight};
-          opacity: 0.7;
+          background: linear-gradient(
+            90deg,
+            ${COLORS.greenLight},
+            rgba(47, 107, 69, 0.25)
+          );
+          opacity: 0.75;
         }
 
         .stat-brown .stat-bottom-line {
-          background: ${COLORS.brown};
+          background: linear-gradient(
+            90deg,
+            ${COLORS.brown},
+            rgba(138, 106, 74, 0.2)
+          );
         }
 
         .stat-cream .stat-bottom-line {
-          background: #b9c9b3;
+          background: linear-gradient(
+            90deg,
+            #9caf95,
+            rgba(185, 201, 179, 0.2)
+          );
         }
 
         .workspace-section {
@@ -1329,7 +1829,8 @@ export default function DashboardPage() {
 
           .notification-shortcut,
           .workspace-button,
-          .logout-button {
+          .logout-button,
+          .stat-card {
             transition: none;
           }
         }
