@@ -167,8 +167,12 @@ jobs:
                   Image.Resampling.LANCZOS
               )
 
-              x = (size - symbol.width) // 2
-              y = (size - symbol.height) // 2
+              # Optical centering: shift slightly left and upward.
+              offset_x = round(size * 0.025)
+              offset_y = round(size * 0.025)
+
+              x = (size - symbol.width) // 2 - offset_x
+              y = (size - symbol.height) // 2 - offset_y
 
               canvas.alpha_composite(symbol, (x, y))
               return canvas
@@ -185,7 +189,7 @@ jobs:
               folder = base / f"mipmap-{density}"
               folder.mkdir(parents=True, exist_ok=True)
 
-              # Legacy launcher icon: smaller symbol.
+              # Legacy launcher icon.
               legacy_size = round(48 * scale)
 
               legacy = make_icon(
@@ -197,7 +201,7 @@ jobs:
               legacy.save(folder / "ic_launcher.png")
               legacy.save(folder / "ic_launcher_round.png")
 
-              # Adaptive foreground: smaller symbol and wider spacing.
+              # Adaptive foreground.
               adaptive_size = round(108 * scale)
 
               foreground = make_icon(
@@ -270,6 +274,7 @@ jobs:
           print("Logo color: #113328")
           print("Legacy logo scale: 48%")
           print("Adaptive logo scale: 43%")
+          print("Logo offset: left 2.5%, up 2.5%")
 
           PY
 
