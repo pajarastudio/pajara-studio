@@ -1,15 +1,20 @@
 {
-"name": "pajara-studio",
-"private": true,
-"version": "1.0.0",
-"packageManager": "pnpm@10.12.1",
+  "name": "pajara-studio",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@10.12.1",
   "engines": {
-  "node": "22.x"
-},
-"scripts": {
-"dev": "pnpm --parallel --filter './apps/*' dev",
-"build": "pnpm --recursive build",
-"lint": "pnpm --recursive lint",
-"typecheck": "pnpm --recursive typecheck"
-}
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter './apps/*' dev",
+    "build": "pnpm --recursive build",
+    "lint": "pnpm --recursive lint",
+    "typecheck": "pnpm --recursive typecheck"
+  },
+  "pnpm": {
+    "overrides": {
+      "@smithy/signature-v4": "5.7.6"
+    }
+  }
 }
