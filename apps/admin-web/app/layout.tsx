@@ -1,6 +1,8 @@
+
 import type { Metadata } from "next";
 import ServiceWorkerRegister from "./service-worker-register";
 import BottomNavigation from "./bottom-navigation";
+import SplashScreenManager from "./splash-screen-manager";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -31,6 +33,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body>
+        <SplashScreenManager />
         <ServiceWorkerRegister />
         {children}
         <BottomNavigation />
