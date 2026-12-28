@@ -10,13 +10,13 @@ export default function SplashScreenManager() {
   const [visible, setVisible] = useState(
     Capacitor.isNativePlatform()
   );
-
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
     let finished = false;
+    let ready = false;
 
     const finishSplash = async () => {
       if (finished) return;
@@ -31,12 +31,9 @@ export default function SplashScreenManager() {
       }
     };
 
-    const fallback = window.setTimeout(() => {
-      void finishSplash();
-    }, 8000);
-
     const handleReady = async () => {
-      if (finished) return;
+      if (finished || ready) return;
+      ready = true;
 
       setVideoReady(true);
 
@@ -46,9 +43,18 @@ export default function SplashScreenManager() {
         console.error("Native splash error:", error);
       }
 
-      videoRef.current?.play().catch(() => {
-        void finishSplash();
-      });
+      if (finished) return;
+
+      const video = videoRef.current;
+
+      if (video) {
+        try {
+          await video.play();
+        } catch (error) {
+          console.error("Video playback error:", error);
+          await finishSplash();
+        }
+      }
     };
 
     const video = videoRef.current;
@@ -58,6 +64,10 @@ export default function SplashScreenManager() {
       video.addEventListener("ended", finishSplash);
       video.addEventListener("error", finishSplash);
     }
+
+    const fallback = window.setTimeout(() => {
+      void finishSplash();
+    }, 15000);
 
     return () => {
       window.clearTimeout(fallback);
@@ -90,12 +100,9 @@ export default function SplashScreenManager() {
       <video
         ref={videoRef}
         src="/pajara-splash.mp4"
-        autoPlay
         muted
         playsInline
         preload="auto"
-        onEnded={() => setVisible(false)}
-        onError={() => setVisible(false)}
         style={{
           width: "100%",
           height: "100%",
