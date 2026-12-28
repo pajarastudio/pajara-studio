@@ -71,7 +71,7 @@ export default function AdminLogin() {
   }, [router]);
 
   async function handleLogin() {
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setMessage("Email dan password wajib diisi.");
       return;
     }
@@ -79,49 +79,56 @@ export default function AdminLogin() {
     setLoading(true);
     setMessage("");
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    try {
+      const { data, error } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
 
-    if (error) {
+      if (error) {
+        setMessage("Login gagal: " + error.message);
+        setLoading(false);
+        return;
+      }
+
+      if (!data.user) {
+        setMessage("Login gagal. Akun tidak ditemukan.");
+        setLoading(false);
+        return;
+      }
+
+      const { data: profile, error: profileError } =
+        await supabase
+          .from("profiles_v2")
+          .select("role")
+          .eq("id", data.user.id)
+          .single();
+
+      if (profileError || !profile) {
+        await supabase.auth.signOut();
+        setLoading(false);
+        setMessage("Profil admin tidak ditemukan.");
+        return;
+      }
+
+      if (profile.role !== "admin") {
+        await supabase.auth.signOut();
+        setLoading(false);
+        setMessage("Akun ini bukan akun admin.");
+        return;
+      }
+
+      router.replace("/dashboard");
+    } catch (error) {
+      console.error("Login error:", error);
+      setMessage("Terjadi kesalahan. Silakan coba lagi.");
       setLoading(false);
-      setMessage("Login gagal: " + error.message);
-      return;
     }
-
-    if (!data.user) {
-      setLoading(false);
-      setMessage("Login gagal. Akun tidak ditemukan.");
-      return;
-    }
-
-    const { data: profile, error: profileError } =
-      await supabase
-        .from("profiles_v2")
-        .select("role")
-        .eq("id", data.user.id)
-        .single();
-
-    if (profileError || !profile) {
-      await supabase.auth.signOut();
-      setLoading(false);
-      setMessage("Profil admin tidak ditemukan.");
-      return;
-    }
-
-    if (profile.role !== "admin") {
-      await supabase.auth.signOut();
-      setLoading(false);
-      setMessage("Akun ini bukan akun admin.");
-      return;
-    }
-
-    router.replace("/dashboard");
   }
 
   async function handleResetPassword() {
-    if (!email) {
+    if (!email.trim()) {
       setMessage("Masukkan email admin terlebih dahulu.");
       return;
     }
@@ -129,185 +136,204 @@ export default function AdminLogin() {
     setResetLoading(true);
     setMessage("");
 
-    const { error } = await supabase.auth.resetPasswordForEmail(
-      email.trim(),
-      {
-        redirectTo:
-          "https://pajara-admin.pajarastd.workers.dev/reset-password",
+    try {
+      const { error } =
+        await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo:
+              "https://pajara-admin.pajarastd.workers.dev/reset-password",
+          }
+        );
+
+      if (error) {
+        setMessage(
+          "Gagal mengirim reset password: " + error.message
+        );
+        return;
       }
-    );
 
-    setResetLoading(false);
-
-    if (error) {
-      setMessage("Gagal mengirim reset password: " + error.message);
-      return;
+      setMessage(
+        "Email reset password sudah dikirim. Silakan cek Gmail Anda."
+      );
+    } catch (error) {
+      console.error("Reset password error:", error);
+      setMessage("Terjadi kesalahan saat mengirim email.");
+    } finally {
+      setResetLoading(false);
     }
-
-    setMessage(
-      "Email reset password sudah dikirim. Silakan cek Gmail Anda."
-    );
   }
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px",
-        background: "#f7f4ee",
-        fontFamily: "Arial, sans-serif",
-        boxSizing: "border-box",
-      }}
-    >
-      <section
-        style={{
-          width: "100%",
-          maxWidth: "420px",
-          background: "#ffffff",
-          padding: "32px 24px",
-          borderRadius: "18px",
-          boxSizing: "border-box",
-          boxShadow: "0 8px 30px rgba(0,0,0,0.08)",
-        }}
-      >
-        <div style={{ textAlign: "center", marginBottom: "28px" }}>
-          <h1
-            style={{
-              margin: 0,
-              color: "#214d32",
-              fontSize: "28px",
-            }}
-          >
-            PAJARA STUDIO
-          </h1>
+    <main className="admin-login">
+      <div className="login-background">
+        <div className="login-orb login-orb-one" />
+        <div className="login-orb login-orb-two" />
+        <div className="login-orb login-orb-three" />
+        <div className="login-light" />
+      </div>
 
-          <p
-            style={{
-              marginTop: "8px",
-              color: "#8a6a4a",
-              fontSize: "15px",
-            }}
-          >
-            Admin Login
-          </p>
+      <div className="login-content">
+        <div className="login-brand">
+          <div className="login-logo">
+            <img
+              src="/pajara-app-icon-final-1024.png"
+              alt="Pajara Studio"
+            />
+          </div>
+
+          <span className="brand-caption">
+            CREATIVE STUDIO
+          </span>
+
+          <h1>PAJARA STUDIO</h1>
+
+          <p>Berakar di Tanah Pasundan.</p>
         </div>
 
-        <label
-          style={{
-            display: "block",
-            marginBottom: "8px",
-            color: "#214d32",
-            fontWeight: "bold",
-          }}
-        >
-          Email Admin
-        </label>
+        <section className="login-glass-card">
+          <div className="card-glow" />
 
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Masukkan email admin"
-          style={{
-            width: "100%",
-            height: "50px",
-            padding: "0 14px",
-            marginBottom: "18px",
-            border: "1px solid #ddd",
-            borderRadius: "10px",
-            boxSizing: "border-box",
-            fontSize: "16px",
-          }}
-        />
+          <div className="login-heading">
+            <span className="login-eyebrow">
+              PRIVATE ACCESS
+            </span>
 
-        <label
-          style={{
-            display: "block",
-            marginBottom: "8px",
-            color: "#214d32",
-            fontWeight: "bold",
-          }}
-        >
-          Password
-        </label>
+            <h2>Welcome Back</h2>
 
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Masukkan password"
-          style={{
-            width: "100%",
-            height: "50px",
-            padding: "0 14px",
-            marginBottom: "12px",
-            border: "1px solid #ddd",
-            borderRadius: "10px",
-            boxSizing: "border-box",
-            fontSize: "16px",
-          }}
-        />
+            <p>
+              Masuk ke ruang administrasi Pajara Studio.
+            </p>
+          </div>
 
-        <button
-          type="button"
-          onClick={handleLogin}
-          disabled={loading || resetLoading}
-          style={{
-            display: "block",
-            width: "100%",
-            height: "54px",
-            border: "none",
-            borderRadius: "10px",
-            background: loading ? "#8a9f91" : "#2f6b45",
-            color: "#ffffff",
-            fontSize: "16px",
-            fontWeight: "bold",
-            cursor: "pointer",
-            touchAction: "manipulation",
-          }}
-        >
-          {loading ? "Memproses..." : "Masuk sebagai Admin"}
-        </button>
-
-        <button
-          type="button"
-          onClick={handleResetPassword}
-          disabled={loading || resetLoading}
-          style={{
-            display: "block",
-            width: "100%",
-            marginTop: "14px",
-            border: "none",
-            background: "transparent",
-            color: "#8a6a4a",
-            fontSize: "14px",
-            fontWeight: "bold",
-            cursor: "pointer",
-            padding: "8px",
-          }}
-        >
-          {resetLoading ? "Mengirim..." : "Lupa Password?"}
-        </button>
-
-        {message && (
-          <p
-            style={{
-              marginTop: "18px",
-              padding: "12px",
-              borderRadius: "10px",
-              background: "#f7f4ee",
-              color: "#214d32",
-              fontSize: "14px",
-              lineHeight: "1.5",
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleLogin();
             }}
           >
-            {message}
-          </p>
-        )}
-      </section>
+            <div className="login-field">
+              <label htmlFor="admin-email">
+                Email Admin
+              </label>
+
+              <div className="input-glass">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M4 6.5h16v11H4z"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="m5 7.5 7 5 7-5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+
+                <input
+                  id="admin-email"
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Masukkan email admin"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="login-field">
+              <label htmlFor="admin-password">
+                Password
+              </label>
+
+              <div className="input-glass">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <rect
+                    x="5"
+                    y="10"
+                    width="14"
+                    height="10"
+                    rx="2"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                  />
+                  <path
+                    d="M8 10V7a4 4 0 0 1 8 0v3"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+
+                <input
+                  id="admin-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Masukkan password"
+                  required
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="login-submit"
+              disabled={loading || resetLoading}
+            >
+              <span>
+                {loading
+                  ? "Memverifikasi..."
+                  : "Masuk sebagai Admin"}
+              </span>
+
+              {!loading && (
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M5 12h14m-6-6 6 6-6 6"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+            </button>
+          </form>
+
+          <button
+            type="button"
+            className="login-reset"
+            onClick={() => void handleResetPassword()}
+            disabled={loading || resetLoading}
+          >
+            {resetLoading
+              ? "Mengirim email..."
+              : "Lupa Password?"}
+          </button>
+
+          {message && (
+            <div className="login-message" role="status">
+              {message}
+            </div>
+          )}
+
+          <div className="login-card-footer">
+            <span className="status-dot" />
+            SECURE ADMIN PORTAL
+          </div>
+        </section>
+
+        <footer className="login-footer">
+          <span>PAJARA STUDIO</span>
+          <span>DESIGN WITH DIRECTION</span>
+        </footer>
+      </div>
     </main>
   );
 }
