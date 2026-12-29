@@ -529,13 +529,15 @@ export default function CustomerCarePage() {
         <div className="mx-auto max-w-6xl">
           <div className="rounded-[30px] bg-gradient-to-br from-[#193C29] via-[#214D32] to-[#326B48] p-6 text-white shadow-xl sm:p-8">
             <div className="flex items-center gap-3">
-              <Image
-                src="/icon-512.png"
-                alt="Pajara Studio"
-                width={44}
-                height={44}
-                className="h-11 w-11 rounded-2xl border border-white/20 bg-white/10 p-1.5 object-contain"
-              />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-1.5">
+                <Image
+                  src="/icon-512.png"
+                  alt="Pajara Studio"
+                  width={44}
+                  height={44}
+                  className="h-full w-full rounded-xl object-contain"
+                />
+              </div>
               <div>
                 <p className="text-[10px] font-bold tracking-[2px]">
                   PAJARA STUDIO
@@ -573,13 +575,13 @@ export default function CustomerCarePage() {
           <div className="relative">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-1.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-1.5">
                   <Image
                     src="/icon-512.png"
                     alt="Pajara Studio"
                     width={44}
                     height={44}
-                    className="h-full w-full object-contain"
+                    className="h-full w-full rounded-xl object-contain"
                   />
                 </div>
 
@@ -698,7 +700,6 @@ export default function CustomerCarePage() {
 
         {/* WORKSPACE */}
         <section className="grid min-h-[680px] gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
-          {/* CONVERSATION LIST */}
           <aside className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[26px] border border-[#E7E0D6] bg-white shadow-[0_8px_30px_rgba(45,55,40,0.035)]">
             <div className="flex items-center justify-between border-b border-[#F0ECE5] px-5 py-4">
               <div className="flex items-center gap-3">
@@ -807,7 +808,6 @@ export default function CustomerCarePage() {
             </div>
           </aside>
 
-          {/* CHAT PANEL */}
           <section className="flex min-h-[560px] min-w-0 flex-col overflow-hidden rounded-[26px] border border-[#E7E0D6] bg-white shadow-[0_8px_30px_rgba(45,55,40,0.035)]">
             {!selectedConversation ? (
               <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
@@ -824,7 +824,6 @@ export default function CustomerCarePage() {
               </div>
             ) : (
               <>
-                {/* CHAT HEADER */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0ECE5] bg-white px-4 py-4 sm:px-5">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF3EB] text-sm font-bold text-[#326943]">
@@ -849,7 +848,6 @@ export default function CustomerCarePage() {
                   <StatusBadge status={selectedConversation.status} />
                 </div>
 
-                {/* MESSAGES */}
                 <div className="flex flex-1 flex-col gap-4 overflow-y-auto bg-[#FCFBF9] p-4 sm:p-5">
                   {loadingMessages ? (
                     <div className="flex flex-1 items-center justify-center">
@@ -955,7 +953,6 @@ export default function CustomerCarePage() {
                   )}
                 </div>
 
-                {/* REPLY AREA */}
                 {selectedConversation.status === "completed" ? (
                   <div className="border-t border-[#EEEAE4] bg-[#F5F3EF] px-5 py-5 text-center">
                     <p className="text-xs font-semibold text-[#77776F]">
@@ -1000,7 +997,7 @@ export default function CustomerCarePage() {
 
                             <button
                               type="button"
-                              className="absolute right-2 top-1.5 text-lg leading-none text-[#A34C3D] disabled:opacity-50"
+                              className="absolute right-2 top-1.5 text-lg leading-none text-[#A34C3D]"
                               onClick={() => removeSelectedFile(index)}
                               disabled={sending}
                               aria-label="Hapus lampiran"
