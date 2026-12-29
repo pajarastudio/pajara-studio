@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
@@ -28,11 +27,7 @@ type Payment = {
 };
 
 function getErrorMessage(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "message" in error
-  ) {
+  if (typeof error === "object" && error !== null && "message" in error) {
     return String(error.message);
   }
 
@@ -91,7 +86,7 @@ function StatCard({
   label: string;
   value: number | string;
   description: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   tone: "amber" | "green" | "brown";
 }) {
   const tones = {
@@ -435,13 +430,13 @@ export default function PackagePaymentConfirmationPage() {
           <div className="relative">
             <div className="mb-7 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/10 p-1.5 shadow-inner shadow-white/10 backdrop-blur-xl">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-1.5 shadow-inner shadow-white/10 backdrop-blur-xl">
                   <Image
                     src="/icon-512.png"
                     alt="Pajara Studio"
                     width={40}
                     height={40}
-                    className="h-full w-full object-contain"
+                    className="h-full w-full rounded-xl object-contain"
                     priority
                   />
                 </div>
@@ -886,7 +881,7 @@ export default function PackagePaymentConfirmationPage() {
               alt="Pajara Studio"
               width={22}
               height={22}
-              className="h-[22px] w-[22px] object-contain opacity-70"
+              className="h-[22px] w-[22px] rounded-md object-contain opacity-70"
             />
             <p className="text-[10px] font-bold tracking-[0.18em] text-[#687667]">
               PAJARA STUDIO
