@@ -2,35 +2,42 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { GoogleAuth } from "npm:google-auth-library@9";
 
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY");
+
+const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
+const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
+
+if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+  throw new Error("Supabase environment variables belum lengkap.");
+}
+
 const supabase = createClient(
-  Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SERVICE_ROLE_KEY")!
+  SUPABASE_URL,
+  SERVICE_ROLE_KEY
 );
 
-const WEBHOOK_SECRET = Deno.env.get("PUSH_WEBHOOK_SECRET")!;
-
-const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY")!;
-const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY")!;
-
-webpush.setVapidDetails(
-  "mailto:pajarastudio@gmail.com",
-  VAPID_PUBLIC_KEY,
-  VAPID_PRIVATE_KEY
-);
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+  webpush.setVapidDetails(
+    "mailto:pajarastudio@gmail.com",
+    VAPID_PUBLIC_KEY,
+    VAPID_PRIVATE_KEY
+  );
+}
 
 Deno.serve(async (req) => {
-  if (
-    !WEBHOOK_SECRET ||
-    req.headers.get("x-pajara-webhook-secret") !== WEBHOOK_SECRET
-  ) {
+  if (req.method !== "POST") {
     return Response.json(
-      { success: false, error: "Unauthorized" },
-      { status: 401 }
+      {
+        success: false,
+        error: "Method not allowed",
+      },
+      { status: 405 }
     );
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
+    const body = await req.json();
 
     const title = body.title || "Pajara Studio";
     const message = body.message || "Ada aktivitas baru.";
@@ -42,14 +49,26 @@ Deno.serve(async (req) => {
     };
 
     // WEB PUSH
-    const { data: subscriptions, error: webError } = await supabase
-      .from("push_subscriptions")
-      .select("id, endpoint, p256dh, auth");
+    const { data: subscriptions, error: webError } =
+      await supabase
+        .from("push_subscriptions")
+        .select("id, endpoint, p256dh, auth");
 
-    if (webError) throw new Error(webError.message);
+    if (webError) {
+      throw new Error(
+        "Gagal mengambil Web Push subscriptions: " +
+          webError.message
+      );
+    }
 
     for (const subscription of subscriptions ?? []) {
       try {
+        if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+          throw new Error(
+            "VAPID keys belum dikonfigurasi."
+          );
+        }
+
         await webpush.sendNotification(
           {
             endpoint: subscription.endpoint,
@@ -58,7 +77,11 @@ Deno.serve(async (req) => {
               auth: subscription.auth,
             },
           },
-          JSON.stringify({ title, message, url })
+          JSON.stringify({
+            title,
+            message,
+            url,
+          })
         );
 
         results.webpush.push({
@@ -69,7 +92,10 @@ Deno.serve(async (req) => {
         results.webpush.push({
           id: subscription.id,
           success: false,
-          error: String(error),
+          error:
+            error instanceof Error
+              ? error.message
+              : String(error),
         });
       }
     }
@@ -81,10 +107,31 @@ Deno.serve(async (req) => {
       );
 
       if (!serviceAccountRaw) {
-        throw new Error("FIREBASE_SERVICE_ACCOUNT belum tersedia.");
+        throw new Error(
+          "FIREBASE_SERVICE_ACCOUNT belum tersedia."
+        );
       }
 
-      const serviceAccount = JSON.parse(serviceAccountRaw);
+      let serviceAccount;
+
+      try {
+        serviceAccount = JSON.parse(serviceAccountRaw);
+      } catch {
+        throw new Error(
+          "FIREBASE_SERVICE_ACCOUNT bukan JSON valid. Periksa kembali secret Firebase."
+        );
+      }
+
+      if (
+        serviceAccount.type !== "service_account" ||
+        !serviceAccount.project_id ||
+        !serviceAccount.client_email ||
+        !serviceAccount.private_key
+      ) {
+        throw new Error(
+          "Format Firebase Service Account tidak lengkap."
+        );
+      }
 
       const googleAuth = new GoogleAuth({
         credentials: serviceAccount,
@@ -96,14 +143,22 @@ Deno.serve(async (req) => {
       const accessToken = await googleAuth.getAccessToken();
 
       if (!accessToken) {
-        throw new Error("Gagal mendapatkan Firebase access token.");
+        throw new Error(
+          "Gagal mendapatkan Firebase access token."
+        );
       }
 
-      const { data: tokens, error: tokenError } = await supabase
-        .from("fcm_tokens")
-        .select("id, token");
+      const { data: tokens, error: tokenError } =
+        await supabase
+          .from("fcm_tokens")
+          .select("id, token");
 
-      if (tokenError) throw new Error(tokenError.message);
+      if (tokenError) {
+        throw new Error(
+          "Gagal mengambil FCM tokens: " +
+            tokenError.message
+        );
+      }
 
       for (const item of tokens ?? []) {
         try {
@@ -135,32 +190,58 @@ Deno.serve(async (req) => {
           results.fcm.push({
             id: item.id,
             success: response.ok,
-            error: response.ok ? undefined : responseBody,
+            error: response.ok
+              ? undefined
+              : responseBody,
           });
+
+          // Hapus token yang sudah tidak valid.
+          if (
+            !response.ok &&
+            responseBody?.error?.details?.some(
+              (detail: { errorCode?: string }) =>
+                detail.errorCode === "UNREGISTERED"
+            )
+          ) {
+            await supabase
+              .from("fcm_tokens")
+              .delete()
+              .eq("id", item.id);
+          }
         } catch (error) {
           results.fcm.push({
             id: item.id,
             success: false,
-            error: String(error),
+            error:
+              error instanceof Error
+                ? error.message
+                : String(error),
           });
         }
       }
     } catch (error) {
       results.fcm.push({
         success: false,
-        error: String(error),
+        error:
+          error instanceof Error
+            ? error.message
+            : String(error),
       });
     }
 
     return Response.json({
       success: true,
+      message: "Proses pengiriman notifikasi selesai.",
       results,
     });
   } catch (error) {
     return Response.json(
       {
         success: false,
-        error: String(error),
+        error:
+          error instanceof Error
+            ? error.message
+            : String(error),
       },
       { status: 500 }
     );
