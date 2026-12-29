@@ -1,6 +1,7 @@
 
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -60,24 +61,24 @@ function OrdersSkeleton() {
           <div className="skeleton-brand">
             <div className="skeleton-logo shimmer" />
             <div>
-              <div className="skeleton-line shimmer brand-line" />
-              <div className="skeleton-line shimmer caption-line" />
+              <div className="skeleton-line brand-line shimmer" />
+              <div className="skeleton-line caption-line shimmer" />
             </div>
           </div>
           <div className="skeleton-circle shimmer" />
         </div>
 
         <div className="skeleton-intro">
-          <div className="skeleton-line shimmer eyebrow-line" />
-          <div className="skeleton-line shimmer title-line" />
-          <div className="skeleton-line shimmer description-line" />
-          <div className="skeleton-line shimmer description-line short" />
+          <div className="skeleton-line eyebrow-line shimmer" />
+          <div className="skeleton-line title-line shimmer" />
+          <div className="skeleton-line description-line shimmer" />
+          <div className="skeleton-line description-short shimmer" />
         </div>
 
         <div className="skeleton-section">
-          <div className="skeleton-line shimmer section-eyebrow" />
-          <div className="skeleton-line shimmer section-title" />
-          <div className="skeleton-line shimmer section-description" />
+          <div className="skeleton-line section-eyebrow shimmer" />
+          <div className="skeleton-line section-title shimmer" />
+          <div className="skeleton-line section-description shimmer" />
         </div>
 
         <div className="skeleton-grid">
@@ -85,14 +86,14 @@ function OrdersSkeleton() {
             <div className="skeleton-card" key={menu.href}>
               <div className="skeleton-card-top">
                 <div className="skeleton-icon shimmer" />
-                <div className="skeleton-line shimmer number-line" />
+                <div className="skeleton-line number-line shimmer" />
               </div>
-              <div className="skeleton-line shimmer card-title" />
-              <div className="skeleton-line shimmer card-description" />
-              <div className="skeleton-line shimmer card-description second" />
+              <div className="skeleton-line card-title shimmer" />
+              <div className="skeleton-line card-description shimmer" />
+              <div className="skeleton-line card-description second shimmer" />
               <div className="skeleton-card-bottom">
-                <div className="skeleton-line shimmer action-line" />
-                <div className="skeleton-line shimmer arrow-line" />
+                <div className="skeleton-line action-line shimmer" />
+                <div className="skeleton-line arrow-line shimmer" />
               </div>
             </div>
           ))}
@@ -123,7 +124,7 @@ function OrdersSkeleton() {
         }
 
         .skeleton-header {
-          height: 78px;
+          height: 82px;
           padding: 14px 17px;
           display: flex;
           align-items: center;
@@ -191,9 +192,10 @@ function OrdersSkeleton() {
           background-color: rgba(120, 120, 120, 0.14);
         }
 
-        .description-line.short {
+        .description-short {
           width: 55%;
           margin-top: 9px;
+          background-color: rgba(120, 120, 120, 0.14);
         }
 
         .skeleton-section {
@@ -303,12 +305,6 @@ function OrdersSkeleton() {
           }
         }
 
-        @media (min-width: 900px) {
-          .skeleton-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-        }
-
         @media (prefers-reduced-motion: reduce) {
           .shimmer {
             animation: none;
@@ -338,11 +334,17 @@ export default function OrdersPage() {
   return (
     <main className="orders-page">
       <div className="orders-shell">
-        {/* HEADER */}
         <header className="orders-header">
           <div className="header-brand">
             <div className="brand-logo">
-              <span>P.</span>
+              <Image
+                src="/icon-512.png"
+                alt="Pajara Studio"
+                width={45}
+                height={45}
+                priority
+                className="brand-image"
+              />
             </div>
 
             <div className="brand-text">
@@ -361,7 +363,6 @@ export default function OrdersPage() {
           <div className="header-decoration">P.</div>
         </header>
 
-        {/* INTRO */}
         <section className="intro-section">
           <div className="eyebrow">
             <span className="eyebrow-line" />
@@ -380,7 +381,6 @@ export default function OrdersPage() {
           </p>
         </section>
 
-        {/* MENU SECTION */}
         <section className="menu-section">
           <div className="section-heading">
             <div>
@@ -406,13 +406,8 @@ export default function OrdersPage() {
                 className={`menu-card menu-${menu.color}`}
               >
                 <div className="menu-card-top">
-                  <div className="menu-icon">
-                    {menu.icon}
-                  </div>
-
-                  <span className="menu-number">
-                    {menu.number}
-                  </span>
+                  <div className="menu-icon">{menu.icon}</div>
+                  <span className="menu-number">{menu.number}</span>
                 </div>
 
                 <div className="menu-content">
@@ -422,7 +417,6 @@ export default function OrdersPage() {
 
                 <div className="menu-card-bottom">
                   <span>Buka halaman</span>
-
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -439,7 +433,6 @@ export default function OrdersPage() {
           </div>
         </section>
 
-        {/* FOOTER */}
         <footer className="orders-footer">
           <span>PAJARA STUDIO © 2026</span>
           <span>DESAIN YANG PUNYA ARAH.</span>
@@ -460,8 +453,6 @@ export default function OrdersPage() {
           max-width: 1120px;
           margin: 0 auto;
         }
-
-        /* HEADER */
 
         .orders-header {
           min-height: 82px;
@@ -494,8 +485,10 @@ export default function OrdersPage() {
         .brand-logo {
           width: 45px;
           height: 45px;
+          flex-shrink: 0;
           display: grid;
           place-items: center;
+          overflow: hidden;
           border-radius: 14px;
           background: rgba(255, 255, 255, 0.13);
           border: 1px solid rgba(255, 255, 255, 0.2);
@@ -503,10 +496,10 @@ export default function OrdersPage() {
           -webkit-backdrop-filter: blur(15px);
         }
 
-        .brand-logo span {
-          font-family: Georgia, serif;
-          font-size: 23px;
-          color: white;
+        .brand-image {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
         }
 
         .brand-text {
@@ -563,8 +556,6 @@ export default function OrdersPage() {
           pointer-events: none;
         }
 
-        /* INTRO */
-
         .intro-section {
           padding: 43px 4px 33px;
           animation: fadeUp 0.5s ease both;
@@ -603,8 +594,6 @@ export default function OrdersPage() {
           font-size: 13px;
           line-height: 1.8;
         }
-
-        /* SECTION */
 
         .menu-section {
           animation: fadeUp 0.7s ease both;
@@ -647,8 +636,6 @@ export default function OrdersPage() {
           letter-spacing: 1px;
           color: #9b9388;
         }
-
-        /* MENU GRID */
 
         .menu-grid {
           display: grid;
@@ -776,8 +763,6 @@ export default function OrdersPage() {
           transform: translateX(4px);
         }
 
-        /* FOOTER */
-
         .orders-footer {
           display: flex;
           justify-content: space-between;
@@ -791,8 +776,6 @@ export default function OrdersPage() {
           font-weight: 700;
         }
 
-        /* ANIMATION */
-
         @keyframes fadeUp {
           from {
             opacity: 0;
@@ -804,8 +787,6 @@ export default function OrdersPage() {
             transform: translateY(0);
           }
         }
-
-        /* RESPONSIVE */
 
         @media (min-width: 640px) {
           .orders-page {
