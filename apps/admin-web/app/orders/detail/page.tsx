@@ -1,5 +1,7 @@
+
 "use client";
 
+import Image from "next/image";
 import { Suspense, useEffect, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -120,81 +122,100 @@ function getWhatsAppUrl(phone: string | null | undefined) {
 
 function getStatusLabel(status: string | null | undefined) {
   switch (status) {
-    case "pending": return "Pesanan Baru";
-    case "waiting_dp": return "Menunggu DP";
-    case "processing": return "Diproses";
-    case "revision": return "Revisi";
-    case "waiting_payment": return "Menunggu Pelunasan";
-    case "completed": return "Selesai";
-    case "cancelled": return "Dibatalkan";
-    default: return status || "-";
+    case "pending":
+      return "Pesanan Baru";
+    case "waiting_dp":
+      return "Menunggu DP";
+    case "processing":
+      return "Diproses";
+    case "revision":
+      return "Revisi";
+    case "waiting_payment":
+      return "Menunggu Pelunasan";
+    case "completed":
+      return "Selesai";
+    case "cancelled":
+      return "Dibatalkan";
+    default:
+      return status || "-";
   }
 }
 
 function getStatusClass(status: string | null | undefined) {
   switch (status) {
     case "completed":
-      return "border-green-200 bg-green-50 text-green-700";
+      return "status-green";
     case "processing":
-      return "border-blue-200 bg-blue-50 text-blue-700";
+      return "status-blue";
     case "revision":
-      return "border-purple-200 bg-purple-50 text-purple-700";
+      return "status-purple";
     case "cancelled":
-      return "border-red-200 bg-red-50 text-red-700";
+      return "status-red";
     case "waiting_payment":
     case "waiting_dp":
-      return "border-amber-200 bg-amber-50 text-amber-700";
+      return "status-amber";
     default:
-      return "border-[#e9e3d8] bg-white text-[#625d53]";
+      return "status-neutral";
   }
 }
 
 function getPaymentStatusLabel(status: string | null | undefined) {
   switch (status) {
-    case "pending": return "Menunggu Verifikasi";
-    case "verified": return "Terverifikasi";
-    case "rejected": return "Ditolak";
-    default: return status || "-";
+    case "pending":
+      return "Menunggu Verifikasi";
+    case "verified":
+      return "Terverifikasi";
+    case "rejected":
+      return "Ditolak";
+    default:
+      return status || "-";
   }
 }
 
 function getPaymentStatusClass(status: string | null | undefined) {
   switch (status) {
     case "verified":
-      return "border-green-200 bg-green-50 text-green-700";
+      return "status-green";
     case "rejected":
-      return "border-red-200 bg-red-50 text-red-700";
+      return "status-red";
     default:
-      return "border-amber-200 bg-amber-50 text-amber-700";
+      return "status-amber";
   }
 }
 
 function getRevisionStatusLabel(status: string | null | undefined) {
   switch (status) {
-    case "pending": return "Menunggu Diproses";
-    case "processing": return "Sedang Diproses";
-    case "completed": return "Selesai";
-    case "rejected": return "Ditolak";
-    default: return status || "-";
+    case "pending":
+      return "Menunggu Diproses";
+    case "processing":
+      return "Sedang Diproses";
+    case "completed":
+      return "Selesai";
+    case "rejected":
+      return "Ditolak";
+    default:
+      return status || "-";
   }
 }
 
 function getRevisionStatusClass(status: string | null | undefined) {
   switch (status) {
     case "completed":
-      return "border-green-200 bg-green-50 text-green-700";
+      return "status-green";
     case "processing":
-      return "border-blue-200 bg-blue-50 text-blue-700";
+      return "status-blue";
     case "rejected":
-      return "border-red-200 bg-red-50 text-red-700";
+      return "status-red";
     default:
-      return "border-amber-200 bg-amber-50 text-amber-700";
+      return "status-amber";
   }
 }
 
 function isImageFile(type: string | null | undefined, name: string) {
-  return Boolean(type?.startsWith("image/")) ||
-    /\.(jpg|jpeg|png|webp|gif)$/i.test(name);
+  return (
+    Boolean(type?.startsWith("image/")) ||
+    /\.(jpg|jpeg|png|webp|gif)$/i.test(name)
+  );
 }
 
 function isPdfFile(type: string | null | undefined, name: string) {
@@ -219,31 +240,21 @@ function Section({
   const [open, setOpen] = useState(false);
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-[#e8e5dc] bg-white shadow-[0_4px_24px_rgba(33,77,50,0.04)]">
+    <section className="detail-section">
       {collapsible ? (
         <>
           <button
             type="button"
             onClick={() => setOpen((current) => !current)}
             aria-expanded={open}
-            className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-[#faf9f6] sm:px-6 sm:py-5"
+            className="section-toggle"
           >
             <div className="min-w-0">
-              <h2 className="text-base font-bold tracking-tight text-[#214d32] sm:text-lg">
-                {title}
-              </h2>
-              {description && (
-                <p className="mt-1.5 text-sm leading-6 text-[#858074]">
-                  {description}
-                </p>
-              )}
+              <h2>{title}</h2>
+              {description && <p>{description}</p>}
             </div>
 
-            <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f1f5f0] text-[#2f6b45] transition-transform duration-200 ${
-                open ? "rotate-90" : ""
-              }`}
-            >
+            <span className={`section-chevron ${open ? "is-open" : ""}`}>
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -258,25 +269,15 @@ function Section({
             </span>
           </button>
 
-          {open && (
-            <div className="border-t border-[#eee9df] p-5 sm:p-6">
-              {children}
-            </div>
-          )}
+          {open && <div className="section-content">{children}</div>}
         </>
       ) : (
         <>
-          <div className="border-b border-[#eee9df] px-5 py-5 sm:px-6">
-            <h2 className="text-lg font-bold tracking-tight text-[#26382b]">
-              {title}
-            </h2>
-            {description && (
-              <p className="mt-1.5 text-sm leading-6 text-[#858074]">
-                {description}
-              </p>
-            )}
+          <div className="section-heading">
+            <h2>{title}</h2>
+            {description && <p>{description}</p>}
           </div>
-          <div className="p-5 sm:p-6">{children}</div>
+          <div className="section-content">{children}</div>
         </>
       )}
     </section>
@@ -291,11 +292,9 @@ function InfoRow({
   value: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1 border-b border-[#eee9df] py-3 last:border-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-      <span className="text-sm text-[#858074]">{label}</span>
-      <span className="break-words text-sm font-semibold text-[#373b32] sm:max-w-[65%] sm:text-right">
-        {value}
-      </span>
+    <div className="info-row">
+      <span>{label}</span>
+      <span>{value}</span>
     </div>
   );
 }
@@ -310,15 +309,54 @@ function EmptyState({
   description: string;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-[#e4ded2] bg-[#faf8f4] px-5 py-8 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-2xl text-[#2f6b45] shadow-sm">
-        {icon}
-      </span>
-      <h3 className="mt-4 text-sm font-bold text-[#373b32]">{title}</h3>
-      <p className="mx-auto mt-1.5 max-w-sm text-sm leading-6 text-[#858074]">
-        {description}
-      </p>
+    <div className="empty-state">
+      <span className="empty-icon">{icon}</span>
+      <h3>{title}</h3>
+      <p>{description}</p>
     </div>
+  );
+}
+
+function LoadingSkeleton() {
+  return (
+    <main className="detail-page">
+      <div className="detail-shell">
+        <div className="detail-hero skeleton-hero">
+          <div className="skeleton-brand">
+            <div className="skeleton-block skeleton-logo" />
+            <div className="skeleton-lines">
+              <div className="skeleton-block skeleton-line w-28" />
+              <div className="skeleton-block skeleton-line w-20" />
+            </div>
+          </div>
+          <div className="skeleton-block skeleton-pill" />
+          <div className="skeleton-block skeleton-heading" />
+          <div className="skeleton-block skeleton-line w-40" />
+          <div className="skeleton-divider" />
+          <div className="skeleton-block skeleton-line w-48" />
+        </div>
+
+        <div className="skeleton-section">
+          <div className="skeleton-block skeleton-line w-36" />
+          <div className="skeleton-block skeleton-line w-full mt-5" />
+          <div className="skeleton-block skeleton-line w-4/5 mt-4" />
+          <div className="skeleton-block skeleton-line w-full mt-4" />
+          <div className="skeleton-block skeleton-line w-3/5 mt-4" />
+        </div>
+
+        <div className="skeleton-section">
+          <div className="skeleton-block skeleton-line w-32" />
+          <div className="skeleton-block skeleton-line w-full mt-5" />
+          <div className="skeleton-block skeleton-line w-3/4 mt-4" />
+        </div>
+
+        <div className="skeleton-section">
+          <div className="skeleton-block skeleton-line w-40" />
+          <div className="skeleton-block skeleton-line w-full mt-5" />
+          <div className="skeleton-block skeleton-line w-4/5 mt-4" />
+        </div>
+      </div>
+    </main>
   );
 }
 
@@ -334,8 +372,12 @@ function OrderDetailContent() {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [paymentProof, setPaymentProof] = useState<PaymentProof | null>(null);
   const [revisions, setRevisions] = useState<Revision[]>([]);
-  const [revisionNotes, setRevisionNotes] = useState<Record<string, string>>({});
-  const [revisionActions, setRevisionActions] = useState<Record<string, boolean>>({});
+  const [revisionNotes, setRevisionNotes] = useState<Record<string, string>>(
+    {}
+  );
+  const [revisionActions, setRevisionActions] = useState<
+    Record<string, boolean>
+  >({});
 
   const [loading, setLoading] = useState(true);
   const [loadingPayment, setLoadingPayment] = useState(false);
@@ -345,7 +387,9 @@ function OrderDetailContent() {
   const [totalInput, setTotalInput] = useState("");
   const [savingPrice, setSavingPrice] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
-  const [paymentAction, setPaymentAction] = useState<"verify" | "reject" | null>(null);
+  const [paymentAction, setPaymentAction] = useState<
+    "verify" | "reject" | null
+  >(null);
   const [uploadingFinal, setUploadingFinal] = useState(false);
 
   useEffect(() => {
@@ -404,7 +448,6 @@ function OrderDetailContent() {
 
       if (orderError) throw orderError;
 
-      // Memuat informasi customer dari profil pendaftaran.
       const { data: customerData, error: customerError } = await supabase
         .from("profiles_v2")
         .select("id, full_name, phone")
@@ -725,7 +768,9 @@ function OrderDetailContent() {
         )
       );
 
-      setMessage(`Catatan revisi #${revision.revision_number} berhasil disimpan.`);
+      setMessage(
+        `Catatan revisi #${revision.revision_number} berhasil disimpan.`
+      );
     } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : "Gagal menyimpan catatan revisi."
@@ -987,40 +1032,26 @@ function OrderDetailContent() {
     }
   }
 
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f6f1] px-5">
-        <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#dce6dc] border-t-[#2f6b45]" />
-          <p className="mt-4 text-sm font-medium text-[#625d53]">
-            Memuat detail pesanan...
-          </p>
-        </div>
-      </main>
-    );
-  }
+  if (loading) return <LoadingSkeleton />;
 
   if (!order) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f6f1] px-5 py-10">
-        <div className="w-full max-w-md rounded-3xl border border-[#e8e5dc] bg-white p-7 text-center shadow-sm">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-2xl font-bold text-red-600">
-            !
-          </span>
-          <h1 className="mt-5 text-xl font-bold text-[#26382b]">
-            Detail pesanan tidak tersedia
-          </h1>
-          <p className="mt-2 break-words text-sm leading-6 text-[#777166]">
-            {error || "Pesanan tidak ditemukan."}
-          </p>
-          <button
-            type="button"
-            onClick={() => router.push("/orders")}
-            className="mt-5 rounded-xl bg-[#2f6b45] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#245537]"
-          >
-            Kembali ke Pesanan
-          </button>
+      <main className="detail-page">
+        <div className="detail-shell error-shell">
+          <div className="error-card">
+            <span className="error-symbol">!</span>
+            <h1>Detail pesanan tidak tersedia</h1>
+            <p>{error || "Pesanan tidak ditemukan."}</p>
+            <button
+              type="button"
+              onClick={() => router.push("/orders")}
+              className="primary-button"
+            >
+              Kembali ke Pesanan
+            </button>
+          </div>
         </div>
+        <DetailStyles />
       </main>
     );
   }
@@ -1036,822 +1067,2181 @@ function OrderDetailContent() {
   const whatsappUrl = getWhatsAppUrl(customer?.phone);
 
   return (
-    <main className="min-h-screen bg-[#f7f6f1] px-4 py-5 text-[#373b32] sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl space-y-5">
-        <header className="relative overflow-hidden rounded-[28px] bg-gradient-to-r from-[#214d32] via-[#2f6b45] to-[#365f43] p-5 text-white shadow-[0_8px_30px_rgba(33,77,50,0.12)] sm:p-7">
-          <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full border border-white/10" />
-          <div className="pointer-events-none absolute -right-2 -top-10 h-36 w-36 rounded-full border border-white/10" />
+    <main className="detail-page">
+      <div className="detail-shell">
+        <header className="detail-hero">
+          <div className="hero-decoration hero-decoration-one" />
+          <div className="hero-decoration hero-decoration-two" />
+          <div className="hero-decoration hero-decoration-three" />
 
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <button
-                type="button"
-                onClick={() => router.push("/orders")}
-                className="mb-5 inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="h-4 w-4"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
-                Kembali ke Pesanan
-              </button>
-
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/65">
-                PAJARA ADMIN / PESANAN
-              </p>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                Detail Pesanan
-              </h1>
-              <p className="mt-2 break-words text-sm text-white/75">
-                {order.order_code}
-              </p>
+          <div className="hero-top">
+            <div className="hero-brand">
+              <div className="hero-logo">
+                <Image
+                  src="/icon-512.png"
+                  alt="Pajara Studio"
+                  width={46}
+                  height={46}
+                  priority
+                />
+              </div>
+              <div className="hero-brand-text">
+                <span>PAJARA STUDIO</span>
+                <small>BERAKAR DI TANAH PASUNDAN</small>
+              </div>
             </div>
 
-            <span
-              className={`inline-flex w-fit items-center rounded-full border px-4 py-2 text-sm font-bold ${getStatusClass(order.status)}`}
-            >
-              {getStatusLabel(order.status)}
+            <span className="glass-indicator">
+              <span className="indicator-dot" />
+              ADMIN WORKSPACE
             </span>
           </div>
 
-          <div className="relative mt-6 border-t border-white/15 pt-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-bold">
+          <div className="hero-main">
+            <button
+              type="button"
+              onClick={() => router.push("/orders")}
+              className="back-glass"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                className="h-4 w-4"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              Kembali ke Pesanan
+            </button>
+
+            <p className="hero-eyebrow">RUANG KENDALI / PESANAN</p>
+            <h1>Detail Pesanan</h1>
+            <p className="hero-code">{order.order_code}</p>
+          </div>
+
+          <div className="hero-bottom">
+            <div className="hero-service">
+              <span className="service-name">
                 {order.service_name || "Layanan"}
               </span>
               {order.design_type && (
-                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
-                  {order.design_type}
-                </span>
+                <span className="service-tag">{order.design_type}</span>
               )}
               {isPackageOrder && (
-                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
-                  Pesanan Paket
-                </span>
+                <span className="service-tag">Pesanan Paket</span>
               )}
             </div>
+
+            <span className={`status-pill ${getStatusClass(order.status)}`}>
+              <span className="status-dot" />
+              {getStatusLabel(order.status)}
+            </span>
           </div>
         </header>
 
         {error && (
-          <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-700">
-            <span className="font-bold">!</span>
-            <p className="min-w-0 break-words leading-6">{error}</p>
+          <div className="feedback feedback-error">
+            <span>!</span>
+            <p>{error}</p>
           </div>
         )}
 
         {message && (
-          <div className="flex items-start gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3.5 text-sm text-green-800">
-            <span className="font-bold">✓</span>
-            <p className="min-w-0 break-words leading-6">{message}</p>
+          <div className="feedback feedback-success">
+            <span>✓</span>
+            <p>{message}</p>
           </div>
         )}
 
-        {/* 1. INFORMASI PESANAN */}
-        <Section
-          title="Informasi Pesanan"
-          description="Ringkasan data dan jadwal pesanan customer."
-        >
-          <div>
-            <InfoRow label="Kode Pesanan" value={order.order_code} />
-            <InfoRow label="Layanan" value={order.service_name || "-"} />
-            <InfoRow label="Jenis Desain" value={order.design_type || "-"} />
-            <InfoRow label="Jumlah" value={order.quantity ?? "-"} />
-            <InfoRow label="Tanggal Pesanan" value={formatDate(order.created_at)} />
-            <InfoRow label="Deadline" value={formatDate(order.deadline)} />
-          </div>
-        </Section>
+        <div className="detail-layout">
+          <div className="detail-main-column">
+            <Section
+              title="Informasi Pesanan"
+              description="Ringkasan data dan jadwal pesanan customer."
+            >
+              <InfoRow label="Kode Pesanan" value={order.order_code} />
+              <InfoRow label="Layanan" value={order.service_name || "-"} />
+              <InfoRow label="Jenis Desain" value={order.design_type || "-"} />
+              <InfoRow label="Jumlah" value={order.quantity ?? "-"} />
+              <InfoRow
+                label="Tanggal Pesanan"
+                value={formatDate(order.created_at)}
+              />
+              <InfoRow label="Deadline" value={formatDate(order.deadline)} />
+            </Section>
 
-        {/* 2. INFORMASI CUSTOMER */}
-        <Section
-          title="Informasi Customer"
-          description="Informasi kontak customer yang terdaftar pada akun."
-        >
-          {customer ? (
-            <>
-              <div>
-                <InfoRow
-                  label="Nama Customer"
-                  value={customer.full_name || "-"}
-                />
-                <InfoRow
-                  label="Nomor WhatsApp"
-                  value={customer.phone || "Belum diisi"}
-                />
-              </div>
+            <Section
+              title="Informasi Customer"
+              description="Informasi kontak customer yang terdaftar pada akun."
+            >
+              {customer ? (
+                <>
+                  <InfoRow
+                    label="Nama Customer"
+                    value={customer.full_name || "-"}
+                  />
+                  <InfoRow
+                    label="Nomor WhatsApp"
+                    value={customer.phone || "Belum diisi"}
+                  />
 
-              {whatsappUrl ? (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#2f6b45] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#245537]"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="h-5 w-5"
-                    aria-hidden="true"
-                  >
-                    <path d="M12.04 2C6.52 2 2.03 6.48 2.03 12c0 1.77.47 3.5 1.36 5.03L2 22l5.1-1.34A10 10 0 1 0 12.04 2Zm0 18.2a8.15 8.15 0 0 1-4.15-1.13l-.3-.18-3.03.8.81-2.95-.2-.31a8.16 8.16 0 1 1 6.87 3.77Zm4.48-6.12c-.24-.12-1.43-.7-1.65-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.43-1.34-1.67-.14-.24-.01-.37.1-.49.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.46-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.69 2.58 4.1 3.62.57.25 1.02.4 1.37.51.58.18 1.1.15 1.51.09.46-.07 1.43-.58 1.63-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" />
-                  </svg>
-                  HUBUNGI WHATSAPP
-                </a>
+                  {whatsappUrl ? (
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="primary-button whatsapp-button"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="h-5 w-5"
+                        aria-hidden="true"
+                      >
+                        <path d="M12.04 2C6.52 2 2.03 6.48 2.03 12c0 1.77.47 3.5 1.36 5.03L2 22l5.1-1.34A10 10 0 1 0 12.04 2Zm0 18.2a8.15 8.15 0 0 1-4.15-1.13l-.3-.18-3.03.8.81-2.95-.2-.31a8.16 8.16 0 1 1 6.87 3.77Zm4.48-6.12c-.24-.12-1.43-.7-1.65-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.43-1.34-1.67-.14-.24-.01-.37.1-.49.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.46-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.69 2.58 4.1 3.62.57.25 1.02.4 1.37.51.58.18 1.1.15 1.51.09.46-.07 1.43-.58 1.63-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" />
+                      </svg>
+                      Hubungi WhatsApp
+                    </a>
+                  ) : (
+                    <div className="notice notice-warning mt-4">
+                      Nomor WhatsApp customer belum tersedia atau belum valid.
+                    </div>
+                  )}
+                </>
               ) : (
-                <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
-                  Nomor WhatsApp customer belum tersedia atau belum valid.
-                </div>
+                <EmptyState
+                  icon="◎"
+                  title="Informasi customer tidak tersedia"
+                  description="Data profil customer tidak berhasil ditemukan untuk pesanan ini."
+                />
               )}
-            </>
-          ) : (
-            <EmptyState
-              icon="◎"
-              title="Informasi customer tidak tersedia"
-              description="Data profil customer tidak berhasil ditemukan untuk pesanan ini."
-            />
-          )}
-        </Section>
+            </Section>
 
-        {/* 3. BRIEF & CATATAN */}
-        <Section
-          title="Brief & Catatan"
-          description="Arahan dan informasi tambahan dari customer."
-        >
-          <div className="space-y-4">
-            <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8a6a4a]">
-                Brief desain
-              </p>
-              <div className="rounded-2xl border border-[#eee9df] bg-[#faf8f4] p-4">
-                <p className="whitespace-pre-wrap break-words text-sm leading-7 text-[#514c42]">
+            <Section
+              title="Brief & Catatan"
+              description="Arahan dan informasi tambahan dari customer."
+            >
+              <div className="brief-block">
+                <p className="field-eyebrow">BRIEF DESAIN</p>
+                <p className="whitespace-pre-wrap break-words">
                   {order.brief || "Tidak ada brief."}
                 </p>
               </div>
-            </div>
-            <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8a6a4a]">
-                Catatan tambahan
-              </p>
-              <div className="rounded-2xl border border-[#eee9df] bg-[#faf8f4] p-4">
-                <p className="whitespace-pre-wrap break-words text-sm leading-7 text-[#514c42]">
+
+              <div className="brief-block mt-4">
+                <p className="field-eyebrow">CATATAN TAMBAHAN</p>
+                <p className="whitespace-pre-wrap break-words">
                   {order.notes || "Tidak ada catatan."}
                 </p>
               </div>
-            </div>
-          </div>
-        </Section>
+            </Section>
 
-        {/* 4. STATUS PESANAN */}
-        <Section
-          title="Status Pesanan"
-          description="Perbarui tahap pengerjaan pesanan jika diperlukan."
-        >
-          <div className="rounded-2xl bg-[#faf8f4] p-4">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <label htmlFor="order-status" className="text-sm font-semibold">
-                Status saat ini
-              </label>
-              <span
-                className={`rounded-full border px-3 py-1 text-xs font-bold ${getStatusClass(order.status)}`}
-              >
-                {getStatusLabel(order.status)}
-              </span>
-            </div>
-            <select
-              id="order-status"
-              value={order.status}
-              onChange={handleStatusChange}
-              disabled={changingStatus}
-              className="w-full rounded-xl border border-[#ded8cc] bg-white px-4 py-3.5 text-sm font-medium outline-none transition focus:border-[#2f6b45] focus:ring-2 focus:ring-[#2f6b45]/10"
+            <Section
+              title="Referensi Customer"
+              description="File referensi yang dikirim customer untuk pengerjaan desain."
+              collapsible
             >
-              <option value="pending">Pesanan Baru</option>
-              <option value="waiting_dp">Menunggu DP</option>
-              <option value="processing">Diproses</option>
-              <option value="revision">Revisi</option>
-              <option value="waiting_payment">Menunggu Pelunasan</option>
-              <option value="completed">Selesai</option>
-              <option value="cancelled">Dibatalkan</option>
-            </select>
-            {changingStatus && (
-              <p className="mt-2 text-xs text-[#777166]">
-                Menyimpan perubahan status...
-              </p>
-            )}
-          </div>
-        </Section>
-
-        {/* 5. REFERENSI CUSTOMER */}
-        <Section
-          title="Referensi Customer"
-          description="File referensi yang dikirim customer untuk pengerjaan desain."
-          collapsible
-        >
-          {referenceFiles.length === 0 ? (
-            <EmptyState
-              icon="↗"
-              title="Belum ada file referensi"
-              description="File yang dikirim customer akan muncul di bagian ini."
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {referenceFiles.map((file) => (
-                <div
-                  key={file.id}
-                  className="overflow-hidden rounded-2xl border border-[#e9e3d8] bg-[#faf8f4]"
-                >
-                  {file.url && isImageFile(file.file_type, file.file_name) ? (
-                    <a
-                      href={file.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block bg-[#f1eee8]"
-                    >
-                      <img
-                        src={file.url}
-                        alt={file.file_name}
-                        className="h-52 w-full object-contain sm:h-60"
-                      />
-                    </a>
-                  ) : (
-                    <div className="flex h-40 flex-col items-center justify-center p-5 text-center">
-                      <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf5ef] text-xl">
-                        📄
-                      </span>
-                      {file.url ? (
+              {referenceFiles.length === 0 ? (
+                <EmptyState
+                  icon="↗"
+                  title="Belum ada file referensi"
+                  description="File yang dikirim customer akan muncul di bagian ini."
+                />
+              ) : (
+                <div className="file-grid">
+                  {referenceFiles.map((file) => (
+                    <div key={file.id} className="file-card">
+                      {file.url &&
+                      isImageFile(file.file_type, file.file_name) ? (
                         <a
                           href={file.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm font-bold text-[#2f6b45] hover:underline"
+                          className="file-preview"
                         >
-                          Buka File
+                          <img
+                            src={file.url}
+                            alt={file.file_name}
+                            className="h-52 w-full object-contain sm:h-60"
+                          />
                         </a>
                       ) : (
-                        <p className="text-sm text-[#777166]">
-                          Preview tidak tersedia
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="border-t border-[#e9e3d8] p-4">
-                    <p className="break-words text-sm font-semibold">
-                      {file.file_name}
-                    </p>
-                    <p className="mt-1 text-xs text-[#858074]">
-                      {formatFileSize(file.file_size)} · {formatDate(file.created_at)}
-                    </p>
-                    {file.url && (
-                      <a
-                        href={file.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-flex text-xs font-bold text-[#2f6b45] hover:underline"
-                      >
-                        Buka atau unduh file ↗
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Section>
-
-        {/* 6. REVISI CUSTOMER */}
-        <Section
-          title="Revisi Customer"
-          description="Tinjau permintaan revisi dan kelola tindak lanjutnya."
-          collapsible
-        >
-          {loadingRevisions ? (
-            <div className="rounded-2xl bg-[#faf8f4] p-5 text-sm text-[#777166]">
-              Memuat riwayat revisi...
-            </div>
-          ) : revisions.length === 0 ? (
-            <EmptyState
-              icon="↻"
-              title="Belum ada pengajuan revisi"
-              description="Riwayat revisi customer akan tampil di sini setelah diajukan."
-            />
-          ) : (
-            <div className="space-y-4">
-              {revisions.map((revision) => {
-                const actionLoading = revisionActions[revision.id] === true;
-
-                return (
-                  <div
-                    key={revision.id}
-                    className="rounded-2xl border border-[#e9e3d8] bg-[#faf8f4] p-4 sm:p-5"
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-base font-bold">
-                          Revisi #{revision.revision_number}
-                        </p>
-                        <p className="mt-1 text-xs text-[#858074]">
-                          Diajukan {formatDate(revision.created_at)}
-                        </p>
-                      </div>
-                      <span
-                        className={`w-fit rounded-full border px-3 py-1.5 text-xs font-bold ${getRevisionStatusClass(revision.status)}`}
-                      >
-                        {getRevisionStatusLabel(revision.status)}
-                      </span>
-                    </div>
-
-                    <div className="mt-4">
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8a6a4a]">
-                        Permintaan Customer
-                      </p>
-                      <div className="rounded-xl border border-[#eee9df] bg-white p-4">
-                        <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#514c42]">
-                          {revision.customer_note || "Tidak ada catatan revisi."}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4">
-                      <label
-                        htmlFor={`revision-note-${revision.id}`}
-                        className="mb-2 block text-sm font-semibold text-[#454137]"
-                      >
-                        Catatan Admin
-                      </label>
-                      <textarea
-                        id={`revision-note-${revision.id}`}
-                        value={revisionNotes[revision.id] || ""}
-                        onChange={(event) =>
-                          setRevisionNotes((current) => ({
-                            ...current,
-                            [revision.id]: event.target.value,
-                          }))
-                        }
-                        placeholder="Tambahkan catatan untuk revisi ini..."
-                        rows={3}
-                        className="w-full resize-y rounded-xl border border-[#ded8cc] bg-white px-4 py-3 text-sm leading-6 outline-none transition focus:border-[#2f6b45] focus:ring-2 focus:ring-[#2f6b45]/10"
-                      />
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSaveRevisionNote(revision)}
-                      disabled={actionLoading}
-                      className="mt-3 w-full rounded-xl border border-[#ded8cc] bg-white px-4 py-3 text-sm font-semibold text-[#514c42] transition hover:bg-[#f4f1eb] disabled:opacity-60"
-                    >
-                      {actionLoading ? "Menyimpan..." : "Simpan Catatan"}
-                    </button>
-
-                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {revision.status === "pending" && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleRevisionStatusChange(revision, "processing")
-                          }
-                          disabled={actionLoading}
-                          className="rounded-xl bg-[#2f6b45] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#245537] disabled:opacity-60"
-                        >
-                          {actionLoading ? "Memproses..." : "Mulai Proses"}
-                        </button>
-                      )}
-
-                      {revision.status === "processing" && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleRevisionStatusChange(revision, "completed")
-                          }
-                          disabled={actionLoading}
-                          className="rounded-xl bg-[#2f6b45] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#245537] disabled:opacity-60"
-                        >
-                          {actionLoading ? "Menyelesaikan..." : "✓ Tandai Selesai"}
-                        </button>
-                      )}
-
-                      {(revision.status === "pending" ||
-                        revision.status === "processing") && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleRevisionStatusChange(revision, "rejected")
-                          }
-                          disabled={actionLoading}
-                          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
-                        >
-                          {actionLoading ? "Memproses..." : "Tolak Revisi"}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Section>
-
-        {/* 7. PEMBAYARAN */}
-        {isPackageOrder ? (
-          <Section
-            title="Pembayaran & Pembayaran DP"
-            description="Informasi pembayaran untuk pesanan berbasis kuota paket."
-            collapsible
-          >
-            <div className="flex items-start gap-4 rounded-2xl border border-[#d8e6dc] bg-[#edf5ef] p-4 sm:p-5">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-xl">
-                🎟️
-              </span>
-              <div>
-                <h3 className="font-bold text-[#214d32]">
-                  Pesanan Menggunakan Paket
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-[#4c6652]">
-                  Pesanan ini menggunakan kuota paket customer. Tidak ada
-                  tagihan tambahan per desain.
-                </p>
-                <p className="mt-2 text-xs leading-5 text-[#667066]">
-                  Pembayaran paket dikelola melalui bagian Pembayaran Paket di
-                  halaman Pesanan.
-                </p>
-              </div>
-            </div>
-          </Section>
-        ) : (
-          <Section
-            title="Pembayaran & Pembayaran DP"
-            description="Kelola harga pesanan serta verifikasi DP dan pelunasan."
-            collapsible
-          >
-            <div className="rounded-2xl border border-[#e9e3d8] bg-[#faf8f4] p-4 sm:p-5">
-              <h3 className="text-sm font-bold">Harga Pesanan</h3>
-              <p className="mt-1 text-xs leading-5 text-[#858074]">
-                Atur total harga. Nominal DP dan pelunasan dihitung otomatis
-                50:50.
-              </p>
-
-              <label
-                htmlFor="total-price"
-                className="mb-2 mt-4 block text-sm font-medium text-[#514c42]"
-              >
-                Total Harga (Rp)
-              </label>
-              <input
-                id="total-price"
-                type="number"
-                min="0"
-                value={totalInput}
-                onChange={(event) => setTotalInput(event.target.value)}
-                placeholder="Contoh: 150000"
-                className="w-full rounded-xl border border-[#ded8cc] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#2f6b45] focus:ring-2 focus:ring-[#2f6b45]/10"
-              />
-              <button
-                type="button"
-                onClick={handleSavePrice}
-                disabled={savingPrice}
-                className="mt-3 w-full rounded-xl bg-[#2f6b45] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#245537] disabled:opacity-60 sm:w-auto"
-              >
-                {savingPrice ? "Menyimpan..." : "Simpan Harga"}
-              </button>
-
-              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-[#e9e3d8] bg-white p-4">
-                  <p className="text-xs text-[#858074]">Total Harga</p>
-                  <p className="mt-2 break-words text-base font-bold">
-                    {formatRupiah(order.total_amount)}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[#d8e6dc] bg-[#f3f8f4] p-4">
-                  <p className="text-xs text-[#667066]">DP 50%</p>
-                  <p className="mt-2 break-words text-base font-bold text-[#2f6b45]">
-                    {formatRupiah(order.dp_amount)}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[#e9e3d8] bg-white p-4">
-                  <p className="text-xs text-[#858074]">Sisa Pelunasan</p>
-                  <p className="mt-2 break-words text-base font-bold">
-                    {formatRupiah(order.remaining_amount)}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 rounded-2xl border border-[#e9e3d8] p-4 sm:p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h3 className="text-base font-bold">{paymentTitle}</h3>
-                  <p className="mt-1 text-xs leading-5 text-[#858074]">
-                    {order.status === "waiting_payment"
-                      ? "Menampilkan pembayaran pelunasan untuk pesanan ini."
-                      : "Detail pembayaran yang dikirim customer."}
-                  </p>
-                </div>
-                {payment && (
-                  <span
-                    className={`w-fit rounded-full border px-3 py-1.5 text-xs font-bold ${getPaymentStatusClass(payment.status)}`}
-                  >
-                    {getPaymentStatusLabel(payment.status)}
-                  </span>
-                )}
-              </div>
-
-              {loadingPayment ? (
-                <div className="mt-4 rounded-2xl bg-[#faf8f4] p-5 text-sm text-[#777166]">
-                  Memuat data pembayaran...
-                </div>
-              ) : !payment ? (
-                <div className="mt-4">
-                  <EmptyState
-                    icon="₨"
-                    title={
-                      order.status === "waiting_payment"
-                        ? "Belum ada pembayaran pelunasan"
-                        : "Belum ada pembayaran DP"
-                    }
-                    description={
-                      order.status === "waiting_payment"
-                        ? "Pastikan customer sudah mengirim pembayaran pelunasan melalui Customer Web."
-                        : "Customer belum membuat pembayaran DP."
-                    }
-                  />
-                  <button
-                    type="button"
-                    onClick={() => loadPayment(order.id, order.status)}
-                    className="mt-3 w-full rounded-xl border border-[#ded8cc] bg-white px-4 py-3 text-sm font-semibold text-[#514c42] transition hover:bg-[#faf8f4]"
-                  >
-                    Muat Ulang Pembayaran
-                  </button>
-                </div>
-              ) : (
-                <div className="mt-5 space-y-5">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-2xl bg-[#faf8f4] p-4">
-                      <p className="text-xs text-[#858074]">Metode Pembayaran</p>
-                      <p className="mt-2 break-words text-sm font-bold">
-                        {payment.payment_method || "-"}
-                      </p>
-                    </div>
-                    <div className="rounded-2xl bg-[#faf8f4] p-4">
-                      <p className="text-xs text-[#858074]">Jenis Pembayaran</p>
-                      <p className="mt-2 text-sm font-bold">
-                        {payment.payment_type || "-"}
-                      </p>
-                    </div>
-                    <div className="rounded-2xl border border-[#d8e6dc] bg-[#f3f8f4] p-4">
-                      <p className="text-xs text-[#667066]">
-                        {paymentAmountLabel}
-                      </p>
-                      <p className="mt-2 break-words text-lg font-bold text-[#2f6b45]">
-                        {formatRupiah(payment.amount)}
-                      </p>
-                    </div>
-                    <div className="rounded-2xl bg-[#faf8f4] p-4">
-                      <p className="text-xs text-[#858074]">Waktu Pembayaran</p>
-                      <p className="mt-2 text-sm font-bold">
-                        {formatDate(payment.created_at)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <h4 className="text-sm font-bold">Bukti Pembayaran</h4>
-                    {paymentProof && (
-                      <p className="mt-1 break-words text-xs text-[#858074]">
-                        {paymentProof.file_name} · {formatFileSize(paymentProof.file_size)}
-                      </p>
-                    )}
-
-                    {!payment.proof_file_id ? (
-                      <div className="mt-3">
-                        <EmptyState
-                          icon="↗"
-                          title="Bukti pembayaran belum diupload"
-                          description="Menunggu customer mengirim bukti pembayaran."
-                        />
-                      </div>
-                    ) : !paymentProof ? (
-                      <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                        <p className="text-sm leading-6 text-amber-800">
-                          Bukti pembayaran terhubung, tetapi file belum dapat
-                          ditampilkan.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => loadPayment(order.id, order.status)}
-                          className="mt-3 rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-semibold text-amber-800"
-                        >
-                          Muat Ulang Bukti
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="mt-3 overflow-hidden rounded-2xl border border-[#e9e3d8] bg-[#faf8f4]">
-                        {paymentProof.url &&
-                        isImageFile(paymentProof.file_type, paymentProof.file_name) ? (
-                          <div className="bg-[#f1eee8] p-3">
+                        <div className="file-placeholder">
+                          <span>FILE</span>
+                          {file.url ? (
                             <a
-                              href={paymentProof.url}
+                              href={file.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="block"
-                            >
-                              <img
-                                src={paymentProof.url}
-                                alt={`Bukti pembayaran ${paymentProof.file_name}`}
-                                className="mx-auto max-h-[600px] w-full rounded-xl object-contain"
-                              />
-                            </a>
-                          </div>
-                        ) : paymentProof.url &&
-                          isPdfFile(paymentProof.file_type, paymentProof.file_name) ? (
-                          <div className="p-3">
-                            <iframe
-                              src={paymentProof.url}
-                              title={`Bukti pembayaran ${paymentProof.file_name}`}
-                              className="h-[450px] w-full rounded-xl border border-[#e9e3d8] bg-white sm:h-[600px]"
-                            />
-                          </div>
-                        ) : (
-                          <div className="flex flex-col items-center justify-center p-6 text-center">
-                            <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#edf5ef] text-2xl">
-                              📄
-                            </span>
-                            <p className="break-words text-sm font-semibold">
-                              {paymentProof.file_name}
-                            </p>
-                            {paymentProof.url && (
-                              <a
-                                href={paymentProof.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-3 rounded-xl bg-[#2f6b45] px-4 py-2.5 text-sm font-semibold text-white"
-                              >
-                                Buka Bukti
-                              </a>
-                            )}
-                          </div>
-                        )}
-
-                        <div className="flex flex-col gap-3 border-t border-[#e9e3d8] p-4 sm:flex-row sm:items-center sm:justify-between">
-                          <div>
-                            <p className="break-words text-sm font-semibold">
-                              {paymentProof.file_name}
-                            </p>
-                            <p className="mt-1 text-xs text-[#858074]">
-                              Diupload {formatDate(paymentProof.created_at)}
-                            </p>
-                          </div>
-                          {paymentProof.url && (
-                            <a
-                              href={paymentProof.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="rounded-xl border border-[#ded8cc] bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#514c42] hover:bg-[#faf8f4]"
                             >
                               Buka File
                             </a>
+                          ) : (
+                            <p>Preview tidak tersedia</p>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="file-details">
+                        <p>{file.file_name}</p>
+                        <small>
+                          {formatFileSize(file.file_size)} ·{" "}
+                          {formatDate(file.created_at)}
+                        </small>
+                        {file.url && (
+                          <a
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Buka atau unduh file ↗
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Section>
+
+            <Section
+              title="Revisi Customer"
+              description="Tinjau permintaan revisi dan kelola tindak lanjutnya."
+              collapsible
+            >
+              {loadingRevisions ? (
+                <div className="loading-inline">Memuat riwayat revisi...</div>
+              ) : revisions.length === 0 ? (
+                <EmptyState
+                  icon="↻"
+                  title="Belum ada pengajuan revisi"
+                  description="Riwayat revisi customer akan tampil di sini setelah diajukan."
+                />
+              ) : (
+                <div className="space-y-4">
+                  {revisions.map((revision) => {
+                    const actionLoading =
+                      revisionActions[revision.id] === true;
+
+                    return (
+                      <div key={revision.id} className="revision-card">
+                        <div className="revision-heading">
+                          <div>
+                            <h3>Revisi #{revision.revision_number}</h3>
+                            <p>Diajukan {formatDate(revision.created_at)}</p>
+                          </div>
+                          <span
+                            className={`status-pill ${getRevisionStatusClass(revision.status)}`}
+                          >
+                            {getRevisionStatusLabel(revision.status)}
+                          </span>
+                        </div>
+
+                        <div className="mt-4">
+                          <p className="field-eyebrow">PERMINTAAN CUSTOMER</p>
+                          <div className="revision-note">
+                            {revision.customer_note ||
+                              "Tidak ada catatan revisi."}
+                          </div>
+                        </div>
+
+                        <div className="mt-4">
+                          <label
+                            htmlFor={`revision-note-${revision.id}`}
+                            className="field-label"
+                          >
+                            Catatan Admin
+                          </label>
+                          <textarea
+                            id={`revision-note-${revision.id}`}
+                            value={revisionNotes[revision.id] || ""}
+                            onChange={(event) =>
+                              setRevisionNotes((current) => ({
+                                ...current,
+                                [revision.id]: event.target.value,
+                              }))
+                            }
+                            placeholder="Tambahkan catatan untuk revisi ini..."
+                            rows={3}
+                            className="form-textarea"
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleSaveRevisionNote(revision)}
+                          disabled={actionLoading}
+                          className="secondary-button mt-3 w-full"
+                        >
+                          {actionLoading ? "Menyimpan..." : "Simpan Catatan"}
+                        </button>
+
+                        <div className="revision-actions">
+                          {revision.status === "pending" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleRevisionStatusChange(
+                                  revision,
+                                  "processing"
+                                )
+                              }
+                              disabled={actionLoading}
+                              className="primary-button"
+                            >
+                              {actionLoading ? "Memproses..." : "Mulai Proses"}
+                            </button>
+                          )}
+
+                          {revision.status === "processing" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleRevisionStatusChange(
+                                  revision,
+                                  "completed"
+                                )
+                              }
+                              disabled={actionLoading}
+                              className="primary-button"
+                            >
+                              {actionLoading
+                                ? "Menyelesaikan..."
+                                : "Tandai Selesai"}
+                            </button>
+                          )}
+
+                          {(revision.status === "pending" ||
+                            revision.status === "processing") && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleRevisionStatusChange(
+                                  revision,
+                                  "rejected"
+                                )
+                              }
+                              disabled={actionLoading}
+                              className="danger-button"
+                            >
+                              {actionLoading ? "Memproses..." : "Tolak Revisi"}
+                            </button>
                           )}
                         </div>
                       </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Section>
+          </div>
+
+          <aside className="detail-side-column">
+            <Section
+              title="Status Pesanan"
+              description="Perbarui tahap pengerjaan pesanan jika diperlukan."
+            >
+              <div className="status-control">
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="order-status">Status saat ini</label>
+                  <span
+                    className={`status-pill ${getStatusClass(order.status)}`}
+                  >
+                    {getStatusLabel(order.status)}
+                  </span>
+                </div>
+
+                <select
+                  id="order-status"
+                  value={order.status}
+                  onChange={handleStatusChange}
+                  disabled={changingStatus}
+                  className="form-select"
+                >
+                  <option value="pending">Pesanan Baru</option>
+                  <option value="waiting_dp">Menunggu DP</option>
+                  <option value="processing">Diproses</option>
+                  <option value="revision">Revisi</option>
+                  <option value="waiting_payment">Menunggu Pelunasan</option>
+                  <option value="completed">Selesai</option>
+                  <option value="cancelled">Dibatalkan</option>
+                </select>
+
+                {changingStatus && (
+                  <p className="mt-2 text-xs text-[#777166]">
+                    Menyimpan perubahan status...
+                  </p>
+                )}
+              </div>
+            </Section>
+
+            {isPackageOrder ? (
+              <Section
+                title="Pembayaran Paket"
+                description="Informasi pembayaran untuk pesanan berbasis kuota paket."
+                collapsible
+              >
+                <div className="package-notice">
+                  <span className="package-icon">P</span>
+                  <h3>Pesanan Menggunakan Paket</h3>
+                  <p>
+                    Pesanan ini menggunakan kuota paket customer. Tidak ada
+                    tagihan tambahan per desain.
+                  </p>
+                  <small>
+                    Pembayaran paket dikelola melalui bagian Pembayaran Paket
+                    di halaman Pesanan.
+                  </small>
+                </div>
+              </Section>
+            ) : (
+              <Section
+                title="Pembayaran"
+                description="Kelola harga pesanan serta verifikasi DP dan pelunasan."
+                collapsible
+              >
+                <div className="price-panel">
+                  <h3>Harga Pesanan</h3>
+                  <p>
+                    Atur total harga. Nominal DP dan pelunasan dihitung
+                    otomatis 50:50.
+                  </p>
+
+                  <label htmlFor="total-price" className="field-label mt-4">
+                    Total Harga (Rp)
+                  </label>
+                  <input
+                    id="total-price"
+                    type="number"
+                    min="0"
+                    value={totalInput}
+                    onChange={(event) => setTotalInput(event.target.value)}
+                    placeholder="Contoh: 150000"
+                    className="form-input"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={handleSavePrice}
+                    disabled={savingPrice}
+                    className="primary-button mt-3 w-full"
+                  >
+                    {savingPrice ? "Menyimpan..." : "Simpan Harga"}
+                  </button>
+
+                  <div className="price-grid">
+                    <div>
+                      <span>Total Harga</span>
+                      <strong>{formatRupiah(order.total_amount)}</strong>
+                    </div>
+                    <div className="price-highlight">
+                      <span>DP 50%</span>
+                      <strong>{formatRupiah(order.dp_amount)}</strong>
+                    </div>
+                    <div>
+                      <span>Sisa Pelunasan</span>
+                      <strong>{formatRupiah(order.remaining_amount)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="payment-panel">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3>{paymentTitle}</h3>
+                      <p>
+                        {order.status === "waiting_payment"
+                          ? "Menampilkan pembayaran pelunasan untuk pesanan ini."
+                          : "Detail pembayaran yang dikirim customer."}
+                      </p>
+                    </div>
+
+                    {payment && (
+                      <span
+                        className={`status-pill ${getPaymentStatusClass(payment.status)}`}
+                      >
+                        {getPaymentStatusLabel(payment.status)}
+                      </span>
                     )}
                   </div>
 
-                  {payment.status === "pending" && payment.proof_file_id && (
-                    <div className="rounded-2xl border border-[#d8e6dc] bg-[#f3f8f4] p-4 sm:p-5">
-                      <h4 className="text-sm font-bold text-[#214d32]">
-                        Verifikasi {settlementPayment ? "Pelunasan" : "DP"}
-                      </h4>
-                      <p className="mt-1 text-xs leading-5 text-[#667066]">
-                        Pastikan nominal dan bukti pembayaran sudah sesuai
-                        sebelum melakukan verifikasi.
-                      </p>
-                      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <button
-                          type="button"
-                          onClick={() => handlePaymentAction("verify")}
-                          disabled={paymentAction !== null}
-                          className="rounded-xl bg-[#2f6b45] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#245537] disabled:opacity-60"
-                        >
-                          {paymentAction === "verify"
-                            ? "Memverifikasi..."
-                            : `✓ Verifikasi ${settlementPayment ? "Pelunasan" : "DP"}`}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handlePaymentAction("reject")}
-                          disabled={paymentAction !== null}
-                          className="rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
-                        >
-                          {paymentAction === "reject"
-                            ? "Menolak..."
-                            : `Tolak ${settlementPayment ? "Pelunasan" : "DP"}`}
-                        </button>
+                  {loadingPayment ? (
+                    <div className="loading-inline mt-4">
+                      Memuat data pembayaran...
+                    </div>
+                  ) : !payment ? (
+                    <>
+                      <div className="mt-4">
+                        <EmptyState
+                          icon="Rp"
+                          title={
+                            order.status === "waiting_payment"
+                              ? "Belum ada pembayaran pelunasan"
+                              : "Belum ada pembayaran DP"
+                          }
+                          description={
+                            order.status === "waiting_payment"
+                              ? "Pastikan customer sudah mengirim pembayaran pelunasan melalui Customer Web."
+                              : "Customer belum membuat pembayaran DP."
+                          }
+                        />
                       </div>
-                    </div>
-                  )}
+                      <button
+                        type="button"
+                        onClick={() => loadPayment(order.id, order.status)}
+                        className="secondary-button mt-3 w-full"
+                      >
+                        Muat Ulang Pembayaran
+                      </button>
+                    </>
+                  ) : (
+                    <div className="mt-4 space-y-4">
+                      <div className="payment-info-grid">
+                        <div>
+                          <span>Metode Pembayaran</span>
+                          <strong>{payment.payment_method || "-"}</strong>
+                        </div>
+                        <div>
+                          <span>Jenis Pembayaran</span>
+                          <strong>{payment.payment_type || "-"}</strong>
+                        </div>
+                        <div className="payment-amount">
+                          <span>{paymentAmountLabel}</span>
+                          <strong>{formatRupiah(payment.amount)}</strong>
+                        </div>
+                        <div>
+                          <span>Waktu Pembayaran</span>
+                          <strong>{formatDate(payment.created_at)}</strong>
+                        </div>
+                      </div>
 
-                  {payment.status === "verified" && (
-                    <div className="rounded-2xl border border-green-200 bg-green-50 p-4">
-                      <p className="text-sm font-bold text-green-800">
-                        ✓ {settlementPayment ? "Pembayaran pelunasan" : "Pembayaran DP"} sudah terverifikasi
-                      </p>
-                      {payment.verified_at && (
-                        <p className="mt-1 text-xs text-green-700">
-                          Diverifikasi pada {formatDate(payment.verified_at)}
-                        </p>
+                      <div>
+                        <h4 className="field-label">Bukti Pembayaran</h4>
+
+                        {paymentProof && (
+                          <p className="mt-1 break-words text-xs text-[#858074]">
+                            {paymentProof.file_name} ·{" "}
+                            {formatFileSize(paymentProof.file_size)}
+                          </p>
+                        )}
+
+                        {!payment.proof_file_id ? (
+                          <div className="mt-3">
+                            <EmptyState
+                              icon="↗"
+                              title="Bukti pembayaran belum diupload"
+                              description="Menunggu customer mengirim bukti pembayaran."
+                            />
+                          </div>
+                        ) : !paymentProof ? (
+                          <div className="notice notice-warning mt-3">
+                            <p>
+                              Bukti pembayaran terhubung, tetapi file belum
+                              dapat ditampilkan.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                loadPayment(order.id, order.status)
+                              }
+                              className="secondary-button mt-3 w-full"
+                            >
+                              Muat Ulang Bukti
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="file-card mt-3">
+                            {paymentProof.url &&
+                            isImageFile(
+                              paymentProof.file_type,
+                              paymentProof.file_name
+                            ) ? (
+                              <div className="file-preview p-3">
+                                <a
+                                  href={paymentProof.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  <img
+                                    src={paymentProof.url}
+                                    alt={`Bukti pembayaran ${paymentProof.file_name}`}
+                                    className="mx-auto max-h-[450px] w-full rounded-xl object-contain"
+                                  />
+                                </a>
+                              </div>
+                            ) : paymentProof.url &&
+                              isPdfFile(
+                                paymentProof.file_type,
+                                paymentProof.file_name
+                              ) ? (
+                              <div className="p-3">
+                                <iframe
+                                  src={paymentProof.url}
+                                  title={`Bukti pembayaran ${paymentProof.file_name}`}
+                                  className="h-[400px] w-full rounded-xl border border-[#e9e3d8] bg-white"
+                                />
+                              </div>
+                            ) : (
+                              <div className="file-placeholder">
+                                <span>FILE</span>
+                                <p>{paymentProof.file_name}</p>
+                                {paymentProof.url && (
+                                  <a
+                                    href={paymentProof.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    Buka Bukti
+                                  </a>
+                                )}
+                              </div>
+                            )}
+
+                            <div className="file-details">
+                              <p>{paymentProof.file_name}</p>
+                              <small>
+                                Diupload {formatDate(paymentProof.created_at)}
+                              </small>
+                              {paymentProof.url && (
+                                <a
+                                  href={paymentProof.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  Buka File ↗
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {payment.status === "pending" &&
+                        payment.proof_file_id && (
+                          <div className="verification-panel">
+                            <h4>
+                              Verifikasi{" "}
+                              {settlementPayment ? "Pelunasan" : "DP"}
+                            </h4>
+                            <p>
+                              Pastikan nominal dan bukti pembayaran sudah
+                              sesuai sebelum melakukan verifikasi.
+                            </p>
+
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handlePaymentAction("verify")
+                                }
+                                disabled={paymentAction !== null}
+                                className="primary-button"
+                              >
+                                {paymentAction === "verify"
+                                  ? "Memverifikasi..."
+                                  : `Verifikasi ${settlementPayment ? "Pelunasan" : "DP"}`}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handlePaymentAction("reject")
+                                }
+                                disabled={paymentAction !== null}
+                                className="danger-button"
+                              >
+                                {paymentAction === "reject"
+                                  ? "Menolak..."
+                                  : `Tolak ${settlementPayment ? "Pelunasan" : "DP"}`}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                      {payment.status === "verified" && (
+                        <div className="notice notice-success">
+                          <strong>
+                            ✓{" "}
+                            {settlementPayment
+                              ? "Pembayaran pelunasan"
+                              : "Pembayaran DP"}{" "}
+                            sudah terverifikasi
+                          </strong>
+                          {payment.verified_at && (
+                            <p className="mt-1">
+                              Diverifikasi pada{" "}
+                              {formatDate(payment.verified_at)}
+                            </p>
+                          )}
+                        </div>
                       )}
-                    </div>
-                  )}
 
-                  {payment.status === "rejected" && (
-                    <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
-                      <p className="text-sm font-bold text-red-800">
-                        Pembayaran {settlementPayment ? "pelunasan" : "DP"} ditolak
-                      </p>
-                      {payment.verified_at && (
-                        <p className="mt-1 text-xs text-red-700">
-                          Diproses pada {formatDate(payment.verified_at)}
-                        </p>
+                      {payment.status === "rejected" && (
+                        <div className="notice notice-error">
+                          <strong>
+                            Pembayaran{" "}
+                            {settlementPayment ? "pelunasan" : "DP"} ditolak
+                          </strong>
+                          {payment.verified_at && (
+                            <p className="mt-1">
+                              Diproses pada {formatDate(payment.verified_at)}
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
                   )}
                 </div>
-              )}
-            </div>
-          </Section>
-        )}
+              </Section>
+            )}
 
-        {/* 8. FINAL FILE */}
-        <Section
-          title="Final File"
-          description="Upload hasil desain final agar dapat diteruskan kepada customer."
-          collapsible
-        >
-          <div className="rounded-2xl border border-dashed border-[#cdddcf] bg-[#f5f9f5] p-5 sm:p-7">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl text-[#2f6b45] shadow-sm">
-              ↑
-            </div>
-            <div className="mt-4 text-center">
-              <p className="text-sm font-bold text-[#214d32]">
-                {uploadingFinal
-                  ? "Sedang mengupload file..."
-                  : "Upload hasil desain final"}
-              </p>
-              <p className="mt-1 text-xs leading-5 text-[#667066]">
-                Pilih file hasil desain yang sudah siap diberikan kepada
-                customer. Maksimal 20 MB.
-              </p>
-            </div>
-            <label
-              className={`mt-5 flex items-center justify-center rounded-xl bg-[#2f6b45] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#245537] ${
-                uploadingFinal
-                  ? "cursor-not-allowed opacity-60"
-                  : "cursor-pointer"
-              }`}
+            <Section
+              title="Final File"
+              description="Upload hasil desain final agar dapat diteruskan kepada customer."
+              collapsible
             >
-              {uploadingFinal ? "Mengupload..." : "Pilih File Final"}
-              <input
-                type="file"
-                onChange={handleUploadFinalFile}
-                disabled={uploadingFinal}
-                className="hidden"
-              />
-            </label>
-          </div>
-        </Section>
+              <div className="upload-panel">
+                <div className="upload-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className="h-7 w-7"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 16V4m-5 5 5-5 5 5" />
+                    <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+                  </svg>
+                </div>
 
-        <footer className="px-2 pb-2 pt-2 text-center">
-          <p className="text-[11px] font-bold tracking-[0.18em] text-[#214d32]">
-            PAJARA STUDIO
-          </p>
-          <p className="mt-1 text-xs text-[#9a9488]">
-            Desain yang punya arah.
-          </p>
+                <h3>
+                  {uploadingFinal
+                    ? "Sedang mengupload file..."
+                    : "Upload hasil desain final"}
+                </h3>
+                <p>
+                  Pilih file hasil desain yang sudah siap diberikan kepada
+                  customer. Maksimal 20 MB.
+                </p>
+
+                <label
+                  className={`upload-button ${
+                    uploadingFinal ? "is-disabled" : ""
+                  }`}
+                >
+                  {uploadingFinal ? "Mengupload..." : "Pilih File Final"}
+                  <input
+                    type="file"
+                    onChange={handleUploadFinalFile}
+                    disabled={uploadingFinal}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </Section>
+          </aside>
+        </div>
+
+        <footer className="detail-footer">
+          <div className="footer-mark">PAJARA STUDIO</div>
+          <p>Desain yang punya arah.</p>
         </footer>
       </div>
+
+      <DetailStyles />
     </main>
+  );
+}
+
+function DetailStyles() {
+  return (
+    <style jsx global>{`
+      .detail-page {
+        min-height: 100vh;
+        padding: 20px 16px calc(115px + env(safe-area-inset-bottom));
+        background:
+          radial-gradient(
+            ellipse at 90% 4%,
+            rgba(47, 107, 69, 0.07),
+            transparent 28%
+          ),
+          #f1ece6;
+        color: #373b32;
+      }
+
+      .detail-shell {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+      }
+
+      .detail-hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        padding: 19px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 27px;
+        color: #fff;
+        background:
+          radial-gradient(
+            circle at 90% 8%,
+            rgba(146, 184, 145, 0.25),
+            transparent 32%
+          ),
+          linear-gradient(125deg, #214d32 0%, #2f6b45 58%, #214d32 100%);
+        box-shadow: 0 14px 38px rgba(33, 77, 50, 0.14);
+      }
+
+      .hero-decoration {
+        position: absolute;
+        z-index: -1;
+        pointer-events: none;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+      }
+
+      .hero-decoration-one {
+        width: 230px;
+        height: 230px;
+        top: -145px;
+        right: -50px;
+      }
+
+      .hero-decoration-two {
+        width: 160px;
+        height: 160px;
+        top: -90px;
+        right: -12px;
+      }
+
+      .hero-decoration-three {
+        width: 130px;
+        height: 130px;
+        bottom: -95px;
+        right: 28%;
+        background: rgba(255, 255, 255, 0.035);
+        border: 0;
+      }
+
+      .hero-top {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .hero-brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+
+      .hero-logo {
+        width: 46px;
+        height: 46px;
+        flex-shrink: 0;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 15px;
+        background: rgba(255, 255, 255, 0.13);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+      }
+
+      .hero-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .hero-brand-text {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .hero-brand-text span {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+      }
+
+      .hero-brand-text small {
+        font-size: 7px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.65);
+      }
+
+      .glass-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 11px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 30px;
+        background: rgba(255, 255, 255, 0.12);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 7px;
+        font-weight: 800;
+        letter-spacing: 0.7px;
+        white-space: nowrap;
+      }
+
+      .indicator-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #c7dfbd;
+        box-shadow: 0 0 8px rgba(199, 223, 189, 0.7);
+      }
+
+      .hero-main {
+        position: relative;
+        z-index: 1;
+        margin-top: 28px;
+      }
+
+      .back-glass {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.11);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        transition: background 0.2s ease;
+      }
+
+      .back-glass:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .hero-eyebrow {
+        margin-top: 22px;
+        color: rgba(255, 255, 255, 0.65);
+        font-size: 8px;
+        font-weight: 800;
+        letter-spacing: 2px;
+      }
+
+      .hero-main h1 {
+        margin-top: 8px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(32px, 6vw, 45px);
+        font-weight: 400;
+        letter-spacing: -1px;
+        line-height: 1.15;
+      }
+
+      .hero-code {
+        margin-top: 8px;
+        color: rgba(255, 255, 255, 0.72);
+        font-size: 12px;
+        letter-spacing: 0.5px;
+      }
+
+      .hero-bottom {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+        padding-top: 17px;
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+      }
+
+      .hero-service {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .service-name {
+        font-size: 15px;
+        font-weight: 800;
+      }
+
+      .service-tag {
+        padding: 6px 10px;
+        border: 1px solid rgba(255, 255, 255, 0.17);
+        border-radius: 30px;
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 9px;
+        font-weight: 700;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        width: fit-content;
+        padding: 7px 11px;
+        border: 1px solid transparent;
+        border-radius: 30px;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1.3;
+        white-space: normal;
+      }
+
+      .status-pill .status-dot {
+        width: 6px;
+        height: 6px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: none;
+      }
+
+      .status-green {
+        border-color: rgba(34, 128, 77, 0.2);
+        background: rgba(225, 244, 230, 0.88);
+        color: #267044;
+      }
+
+      .status-blue {
+        border-color: rgba(50, 105, 174, 0.2);
+        background: rgba(229, 239, 252, 0.9);
+        color: #3269ae;
+      }
+
+      .status-purple {
+        border-color: rgba(119, 83, 168, 0.2);
+        background: rgba(241, 234, 250, 0.9);
+        color: #7753a8;
+      }
+
+      .status-red {
+        border-color: rgba(186, 65, 65, 0.2);
+        background: rgba(253, 234, 232, 0.9);
+        color: #b94141;
+      }
+
+      .status-amber {
+        border-color: rgba(177, 126, 34, 0.2);
+        background: rgba(252, 244, 222, 0.92);
+        color: #9a6a16;
+      }
+
+      .status-neutral {
+        border-color: rgba(116, 108, 94, 0.18);
+        background: rgba(245, 242, 235, 0.92);
+        color: #625d53;
+      }
+
+      .feedback {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        margin-top: 16px;
+        padding: 13px 15px;
+        border: 1px solid;
+        border-radius: 16px;
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .feedback > span {
+        flex-shrink: 0;
+        font-weight: 900;
+      }
+
+      .feedback p {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .feedback-error {
+        border-color: #f0c8c4;
+        background: #fff1ef;
+        color: #a53e37;
+      }
+
+      .feedback-success {
+        border-color: #c9e1cf;
+        background: #eef7f0;
+        color: #286c3f;
+      }
+
+      .detail-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: 16px;
+        margin-top: 18px;
+      }
+
+      .detail-main-column,
+      .detail-side-column {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .detail-section {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid #e7dfd5;
+        border-radius: 23px;
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 5px 20px rgba(33, 77, 50, 0.035);
+        transition:
+          border-color 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .detail-section:hover {
+        border-color: rgba(47, 107, 69, 0.2);
+        box-shadow: 0 9px 26px rgba(33, 77, 50, 0.055);
+      }
+
+      .section-heading,
+      .section-toggle {
+        padding: 19px 20px;
+      }
+
+      .section-heading {
+        border-bottom: 1px solid #eee9df;
+      }
+
+      .section-heading h2,
+      .section-toggle h2 {
+        color: #214d32;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 19px;
+        font-weight: 400;
+        letter-spacing: -0.2px;
+      }
+
+      .section-heading p,
+      .section-toggle p {
+        margin-top: 5px;
+        color: #858074;
+        font-size: 11px;
+        line-height: 1.7;
+      }
+
+      .section-toggle {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        text-align: left;
+        transition: background 0.2s ease;
+      }
+
+      .section-toggle:hover {
+        background: #faf9f6;
+      }
+
+      .section-chevron {
+        display: flex;
+        width: 37px;
+        height: 37px;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(47, 107, 69, 0.1);
+        border-radius: 13px;
+        background: rgba(47, 107, 69, 0.07);
+        color: #2f6b45;
+        transition: transform 0.2s ease;
+      }
+
+      .section-chevron.is-open {
+        transform: rotate(90deg);
+      }
+
+      .section-content {
+        padding: 18px 20px 20px;
+      }
+
+      .info-row {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 12px 0;
+        border-bottom: 1px solid #eee9df;
+      }
+
+      .info-row:first-child {
+        padding-top: 0;
+      }
+
+      .info-row:last-child {
+        padding-bottom: 0;
+        border-bottom: 0;
+      }
+
+      .info-row > span:first-child {
+        color: #858074;
+        font-size: 11px;
+      }
+
+      .info-row > span:last-child {
+        overflow-wrap: anywhere;
+        color: #373b32;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .primary-button,
+      .secondary-button,
+      .danger-button {
+        display: inline-flex;
+        min-height: 43px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 15px;
+        border-radius: 13px;
+        font-size: 11px;
+        font-weight: 800;
+        text-align: center;
+        transition:
+          transform 0.18s ease,
+          background 0.18s ease,
+          box-shadow 0.18s ease,
+          opacity 0.18s ease;
+      }
+
+      .primary-button {
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: linear-gradient(135deg, #2f6b45, #214d32);
+        box-shadow: 0 5px 13px rgba(33, 77, 50, 0.12);
+        color: #fff;
+      }
+
+      .primary-button:hover {
+        background: linear-gradient(135deg, #285d3b, #183d28);
+        box-shadow: 0 7px 18px rgba(33, 77, 50, 0.17);
+      }
+
+      .primary-button:active,
+      .secondary-button:active,
+      .danger-button:active {
+        transform: scale(0.98);
+      }
+
+      .primary-button:disabled,
+      .secondary-button:disabled,
+      .danger-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .secondary-button {
+        border: 1px solid #ded8cc;
+        background: rgba(255, 255, 255, 0.75);
+        color: #514c42;
+      }
+
+      .secondary-button:hover {
+        background: #f5f2ec;
+      }
+
+      .danger-button {
+        border: 1px solid #efc9c5;
+        background: rgba(255, 244, 242, 0.9);
+        color: #a53e37;
+      }
+
+      .danger-button:hover {
+        background: #ffebe8;
+      }
+
+      .whatsapp-button {
+        width: 100%;
+        margin-top: 18px;
+      }
+
+      .empty-state {
+        padding: 25px 16px;
+        border: 1px dashed #e2dbcf;
+        border-radius: 17px;
+        background: #faf8f4;
+        text-align: center;
+      }
+
+      .empty-icon {
+        display: grid;
+        width: 45px;
+        height: 45px;
+        place-items: center;
+        margin: 0 auto;
+        border: 1px solid #eee9df;
+        border-radius: 15px;
+        background: #fff;
+        color: #2f6b45;
+        font-family: Georgia, serif;
+        font-size: 20px;
+      }
+
+      .empty-state h3 {
+        margin-top: 12px;
+        color: #373b32;
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .empty-state p {
+        max-width: 320px;
+        margin: 6px auto 0;
+        color: #858074;
+        font-size: 11px;
+        line-height: 1.8;
+      }
+
+      .brief-block {
+        padding: 15px;
+        border: 1px solid #eee9df;
+        border-radius: 16px;
+        background: #faf8f4;
+      }
+
+      .field-eyebrow {
+        margin-bottom: 9px;
+        color: #8a6a4a;
+        font-size: 8px;
+        font-weight: 900;
+        letter-spacing: 1.5px;
+      }
+
+      .brief-block > p:last-child {
+        color: #514c42;
+        font-size: 12px;
+        line-height: 1.9;
+      }
+
+      .field-label {
+        display: block;
+        color: #514c42;
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .form-input,
+      .form-select,
+      .form-textarea {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid #ded8cc;
+        border-radius: 13px;
+        outline: none;
+        background: #fff;
+        color: #373b32;
+        font-size: 12px;
+        transition:
+          border-color 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .form-input,
+      .form-select {
+        min-height: 45px;
+        padding: 11px 13px;
+      }
+
+      .form-textarea {
+        margin-top: 8px;
+        padding: 12px 13px;
+        resize: vertical;
+        line-height: 1.7;
+      }
+
+      .form-input:focus,
+      .form-select:focus,
+      .form-textarea:focus {
+        border-color: #2f6b45;
+        box-shadow: 0 0 0 3px rgba(47, 107, 69, 0.1);
+      }
+
+      .status-control {
+        padding: 15px;
+        border: 1px solid rgba(47, 107, 69, 0.12);
+        border-radius: 17px;
+        background: #faf8f4;
+      }
+
+      .status-control label {
+        color: #514c42;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .status-control select {
+        margin-top: 13px;
+      }
+
+      .file-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 13px;
+      }
+
+      .file-card {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid #e9e3d8;
+        border-radius: 17px;
+        background: #faf8f4;
+      }
+
+      .file-preview {
+        display: block;
+        overflow: hidden;
+        background: #f1eee8;
+      }
+
+      .file-placeholder {
+        display: flex;
+        min-height: 150px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .file-placeholder > span {
+        display: grid;
+        width: 46px;
+        height: 46px;
+        place-items: center;
+        border-radius: 15px;
+        background: #edf5ef;
+        color: #2f6b45;
+        font-family: Georgia, serif;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .file-placeholder p {
+        overflow-wrap: anywhere;
+        color: #777166;
+        font-size: 11px;
+      }
+
+      .file-placeholder a,
+      .file-details a {
+        color: #2f6b45;
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .file-details {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 13px;
+        border-top: 1px solid #e9e3d8;
+      }
+
+      .file-details p {
+        overflow-wrap: anywhere;
+        color: #373b32;
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .file-details small {
+        color: #858074;
+        font-size: 9px;
+        line-height: 1.5;
+      }
+
+      .revision-card {
+        padding: 15px;
+        border: 1px solid #e9e3d8;
+        border-radius: 17px;
+        background: #faf8f4;
+      }
+
+      .revision-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .revision-heading h3 {
+        color: #214d32;
+        font-family: Georgia, serif;
+        font-size: 17px;
+      }
+
+      .revision-heading p {
+        margin-top: 5px;
+        color: #858074;
+        font-size: 10px;
+      }
+
+      .revision-note {
+        padding: 12px;
+        border: 1px solid #eee9df;
+        border-radius: 12px;
+        background: #fff;
+        color: #514c42;
+        font-size: 11px;
+        line-height: 1.8;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .revision-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .price-panel {
+        padding: 15px;
+        border: 1px solid #e9e3d8;
+        border-radius: 17px;
+        background: #faf8f4;
+      }
+
+      .price-panel h3,
+      .payment-panel h3 {
+        color: #214d32;
+        font-family: Georgia, serif;
+        font-size: 17px;
+      }
+
+      .price-panel > p,
+      .payment-panel > div > div > p {
+        margin-top: 5px;
+        color: #858074;
+        font-size: 10px;
+        line-height: 1.7;
+      }
+
+      .price-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        margin-top: 15px;
+      }
+
+      .price-grid > div {
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid #e9e3d8;
+        border-radius: 13px;
+        background: #fff;
+      }
+
+      .price-grid span,
+      .payment-info-grid span {
+        display: block;
+        color: #858074;
+        font-size: 9px;
+      }
+
+      .price-grid strong {
+        display: block;
+        margin-top: 6px;
+        overflow-wrap: anywhere;
+        color: #373b32;
+        font-size: 13px;
+      }
+
+      .price-grid .price-highlight {
+        border-color: #d8e6dc;
+        background: #f0f7f1;
+      }
+
+      .price-grid .price-highlight strong {
+        color: #2f6b45;
+      }
+
+      .payment-panel {
+        margin-top: 16px;
+        padding-top: 17px;
+        border-top: 1px solid #eee9df;
+      }
+
+      .payment-info-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .payment-info-grid > div {
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid #eee9df;
+        border-radius: 13px;
+        background: #faf8f4;
+      }
+
+      .payment-info-grid strong {
+        display: block;
+        margin-top: 6px;
+        overflow-wrap: anywhere;
+        color: #373b32;
+        font-size: 11px;
+        line-height: 1.6;
+      }
+
+      .payment-info-grid .payment-amount {
+        border-color: #d8e6dc;
+        background: #f0f7f1;
+      }
+
+      .payment-info-grid .payment-amount strong {
+        color: #2f6b45;
+        font-size: 15px;
+      }
+
+      .verification-panel {
+        padding: 14px;
+        border: 1px solid #d8e6dc;
+        border-radius: 16px;
+        background: linear-gradient(
+          135deg,
+          rgba(240, 247, 241, 0.95),
+          rgba(255, 255, 255, 0.9)
+        );
+      }
+
+      .verification-panel h4 {
+        color: #214d32;
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .verification-panel > p {
+        margin: 5px 0 13px;
+        color: #667066;
+        font-size: 10px;
+        line-height: 1.7;
+      }
+
+      .package-notice {
+        padding: 17px;
+        border: 1px solid #d8e6dc;
+        border-radius: 17px;
+        background: linear-gradient(
+          135deg,
+          rgba(237, 245, 239, 0.95),
+          rgba(255, 255, 255, 0.9)
+        );
+      }
+
+      .package-icon {
+        display: grid;
+        width: 43px;
+        height: 43px;
+        place-items: center;
+        border: 1px solid rgba(47, 107, 69, 0.12);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.8);
+        color: #2f6b45;
+        font-family: Georgia, serif;
+        font-size: 21px;
+      }
+
+      .package-notice h3 {
+        margin-top: 13px;
+        color: #214d32;
+        font-family: Georgia, serif;
+        font-size: 17px;
+      }
+
+      .package-notice p {
+        margin-top: 8px;
+        color: #4c6652;
+        font-size: 11px;
+        line-height: 1.8;
+      }
+
+      .package-notice small {
+        display: block;
+        margin-top: 10px;
+        color: #667066;
+        font-size: 10px;
+        line-height: 1.7;
+      }
+
+      .upload-panel {
+        padding: 22px 16px;
+        border: 1px dashed #cdddcf;
+        border-radius: 18px;
+        background:
+          radial-gradient(
+            circle at 50% 0%,
+            rgba(47, 107, 69, 0.08),
+            transparent 60%
+          ),
+          #f5f9f5;
+        text-align: center;
+      }
+
+      .upload-icon {
+        display: grid;
+        width: 52px;
+        height: 52px;
+        place-items: center;
+        margin: 0 auto;
+        border: 1px solid rgba(47, 107, 69, 0.1);
+        border-radius: 17px;
+        background: rgba(255, 255, 255, 0.78);
+        color: #2f6b45;
+        box-shadow: 0 5px 15px rgba(33, 77, 50, 0.06);
+      }
+
+      .upload-panel h3 {
+        margin-top: 13px;
+        color: #214d32;
+        font-family: Georgia, serif;
+        font-size: 17px;
+      }
+
+      .upload-panel p {
+        max-width: 330px;
+        margin: 7px auto 0;
+        color: #667066;
+        font-size: 10px;
+        line-height: 1.8;
+      }
+
+      .upload-button {
+        display: flex;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+        margin-top: 17px;
+        padding: 11px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 13px;
+        background: linear-gradient(135deg, #2f6b45, #214d32);
+        box-shadow: 0 5px 13px rgba(33, 77, 50, 0.12);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .upload-button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 18px rgba(33, 77, 50, 0.16);
+      }
+
+      .upload-button.is-disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+
+      .notice {
+        padding: 13px;
+        border: 1px solid;
+        border-radius: 14px;
+        font-size: 11px;
+        line-height: 1.7;
+      }
+
+      .notice-warning {
+        border-color: #ead9ae;
+        background: #fff8e8;
+        color: #8b651b;
+      }
+
+      .notice-success {
+        border-color: #c9e1cf;
+        background: #eef7f0;
+        color: #286c3f;
+      }
+
+      .notice-error {
+        border-color: #efc9c5;
+        background: #fff1ef;
+        color: #a53e37;
+      }
+
+      .loading-inline {
+        padding: 18px;
+        border: 1px solid #eee9df;
+        border-radius: 14px;
+        background: #faf8f4;
+        color: #777166;
+        font-size: 11px;
+        text-align: center;
+      }
+
+      .detail-footer {
+        padding: 22px 10px 0;
+        margin-top: 22px;
+        border-top: 1px solid #e7dfd5;
+        text-align: center;
+      }
+
+      .footer-mark {
+        color: #214d32;
+        font-size: 9px;
+        font-weight: 900;
+        letter-spacing: 2px;
+      }
+
+      .detail-footer p {
+        margin-top: 5px;
+        color: #9a9488;
+        font-size: 10px;
+      }
+
+      .error-shell {
+        display: grid;
+        min-height: 70vh;
+        place-items: center;
+      }
+
+      .error-card {
+        width: 100%;
+        max-width: 410px;
+        padding: 27px;
+        border: 1px solid #e7dfd5;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 10px 30px rgba(33, 77, 50, 0.06);
+        text-align: center;
+      }
+
+      .error-symbol {
+        display: grid;
+        width: 50px;
+        height: 50px;
+        place-items: center;
+        margin: 0 auto;
+        border-radius: 16px;
+        background: #fff0ee;
+        color: #b94141;
+        font-size: 22px;
+        font-weight: 900;
+      }
+
+      .error-card h1 {
+        margin-top: 16px;
+        color: #214d32;
+        font-family: Georgia, serif;
+        font-size: 22px;
+      }
+
+      .error-card p {
+        margin-top: 8px;
+        color: #777166;
+        font-size: 11px;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+      }
+
+      .error-card .primary-button {
+        width: 100%;
+        margin-top: 20px;
+      }
+
+      .skeleton-hero {
+        min-height: 270px;
+      }
+
+      .skeleton-brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+
+      .skeleton-lines {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .skeleton-block {
+        border-radius: 20px;
+        background: linear-gradient(
+          100deg,
+          rgba(255, 255, 255, 0.12) 20%,
+          rgba(255, 255, 255, 0.34) 45%,
+          rgba(255, 255, 255, 0.12) 70%
+        );
+        background-size: 200% 100%;
+        animation: detail-shimmer 1.5s infinite;
+      }
+
+      .skeleton-logo {
+        width: 46px;
+        height: 46px;
+        border-radius: 15px;
+      }
+
+      .skeleton-line {
+        height: 10px;
+      }
+
+      .skeleton-pill {
+        width: 110px;
+        height: 27px;
+        margin-top: 25px;
+      }
+
+      .skeleton-heading {
+        width: 65%;
+        height: 34px;
+        margin-top: 17px;
+      }
+
+      .skeleton-divider {
+        height: 1px;
+        margin: 23px 0 16px;
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .skeleton-section {
+        margin-top: 16px;
+        padding: 21px;
+        border: 1px solid #e7dfd5;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.82);
+      }
+
+      .skeleton-section .skeleton-block {
+        background: linear-gradient(
+          100deg,
+          rgba(120, 120, 120, 0.09) 20%,
+          rgba(255, 255, 255, 0.9) 45%,
+          rgba(120, 120, 120, 0.09) 70%
+        );
+        background-size: 200% 100%;
+      }
+
+      .skeleton-section .mt-5 {
+        margin-top: 20px;
+      }
+
+      .skeleton-section .mt-4 {
+        margin-top: 14px;
+      }
+
+      .w-20 {
+        width: 80px;
+      }
+
+      .w-28 {
+        width: 112px;
+      }
+
+      .w-32 {
+        width: 128px;
+      }
+
+      .w-36 {
+        width: 144px;
+      }
+
+      .w-40 {
+        width: 160px;
+      }
+
+      .w-48 {
+        width: 192px;
+      }
+
+      .w-3\\/5 {
+        width: 60%;
+      }
+
+      .w-3\\/4 {
+        width: 75%;
+      }
+
+      .w-4\\/5 {
+        width: 80%;
+      }
+
+      .w-full {
+        width: 100%;
+      }
+
+      @keyframes detail-shimmer {
+        to {
+          background-position: -200% 0;
+        }
+      }
+
+      @media (min-width: 640px) {
+        .detail-page {
+          padding: 28px 25px calc(115px + env(safe-area-inset-bottom));
+        }
+
+        .detail-hero {
+          padding: 25px 28px;
+          border-radius: 29px;
+        }
+
+        .hero-main {
+          margin-top: 32px;
+        }
+
+        .section-heading,
+        .section-toggle {
+          padding: 21px 23px;
+        }
+
+        .section-content {
+          padding: 20px 23px 23px;
+        }
+
+        .info-row {
+          flex-direction: row;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 22px;
+        }
+
+        .info-row > span:last-child {
+          max-width: 65%;
+          text-align: right;
+        }
+
+        .file-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .price-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .payment-info-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .revision-actions {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .upload-panel {
+          padding: 27px;
+        }
+      }
+
+      @media (min-width: 960px) {
+        .detail-page {
+          padding-top: 32px;
+        }
+
+        .detail-layout {
+          grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+          gap: 18px;
+          margin-top: 20px;
+        }
+
+        .detail-main-column,
+        .detail-side-column {
+          gap: 18px;
+        }
+
+        .detail-side-column {
+          position: sticky;
+          top: 20px;
+          max-height: calc(100vh - 40px);
+          overflow-y: auto;
+          padding-right: 3px;
+          scrollbar-width: thin;
+          scrollbar-color: #d7d0c4 transparent;
+        }
+      }
+
+      @media (max-width: 390px) {
+        .detail-page {
+          padding-right: 12px;
+          padding-left: 12px;
+        }
+
+        .detail-hero {
+          padding: 15px;
+        }
+
+        .glass-indicator {
+          padding: 8px;
+          font-size: 6px;
+        }
+
+        .hero-brand-text span {
+          font-size: 9px;
+        }
+
+        .hero-brand-text small {
+          font-size: 6px;
+        }
+
+        .section-heading,
+        .section-toggle {
+          padding: 17px;
+        }
+
+        .section-content {
+          padding: 16px;
+        }
+
+        .hero-bottom {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .skeleton-block {
+          animation: none;
+        }
+
+        .detail-section,
+        .primary-button,
+        .secondary-button,
+        .danger-button,
+        .back-glass {
+          transition: none;
+        }
+      }
+    `}</style>
   );
 }
 
 export default function OrderDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center bg-[#f7f6f1] px-5">
-          <div className="text-center">
-            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#dce6dc] border-t-[#2f6b45]" />
-            <p className="mt-4 text-sm font-medium text-[#625d53]">
-              Memuat halaman...
-            </p>
-          </div>
-        </main>
-      }
-    >
+    <Suspense fallback={<LoadingSkeleton />}>
       <OrderDetailContent />
     </Suspense>
   );
