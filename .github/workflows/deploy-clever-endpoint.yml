@@ -1,24 +1,21 @@
-name: Deploy Supabase Edge Function
+name: Deploy Clever Endpoint
 
 on:
+  workflow_dispatch:
   push:
-    branches:
-      - main
     paths:
       - "supabase/functions/clever-endpoint/**"
       - ".github/workflows/deploy-clever-endpoint.yml"
-  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      PROJECT_ID: txrtckiumslbxufobtma
-
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Supabase CLI
@@ -26,5 +23,12 @@ jobs:
         with:
           version: latest
 
-      - name: Deploy clever-endpoint
-        run: supabase functions deploy clever-endpoint --project-ref $PROJECT_ID --use-api --no-verify-jwt
+      - name: Deploy Supabase Edge Function
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy clever-endpoint \
+            --remote=txrtckiumslbxufobtma \
+            --use-api \
+            --no-verify-jwt \
+            --yes
