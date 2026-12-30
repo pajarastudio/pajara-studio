@@ -1,3 +1,4 @@
+
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { GoogleAuth } from "npm:google-auth-library@9";
@@ -28,10 +29,7 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
 Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return Response.json(
-      {
-        success: false,
-        error: "Method not allowed",
-      },
+      { success: false, error: "Method not allowed" },
       { status: 405 }
     );
   }
@@ -46,77 +44,17 @@ Deno.serve(async (req) => {
     const url = body.url || "/dashboard";
 
     const results = {
-      webpush: [] as unknown[],
       fcm: [] as unknown[],
+      webpush: [] as unknown[],
     };
 
-    // WEB PUSH
-    const { data: subscriptions, error: webError } =
-      await supabase
-        .from("push_subscriptions")
-        .select("id, endpoint, p256dh, auth");
+    // USER YANG BERHASIL MENERIMA FCM
+    const fcmSuccessUsers = new Set<string>();
 
-    if (webError) {
-      throw new Error(
-        "Gagal mengambil Web Push subscriptions: " +
-          webError.message
-      );
-    }
+    // =====================================
+    // 1. FIREBASE CLOUD MESSAGING
+    // =====================================
 
-    console.log(
-      `[WEB PUSH] Jumlah subscription: ${(subscriptions ?? []).length}`
-    );
-
-    for (const subscription of subscriptions ?? []) {
-      try {
-        if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
-          throw new Error(
-            "VAPID keys belum dikonfigurasi."
-          );
-        }
-
-        await webpush.sendNotification(
-          {
-            endpoint: subscription.endpoint,
-            keys: {
-              p256dh: subscription.p256dh,
-              auth: subscription.auth,
-            },
-          },
-          JSON.stringify({
-            title,
-            message,
-            url,
-          })
-        );
-
-        results.webpush.push({
-          id: subscription.id,
-          success: true,
-        });
-
-        console.log(
-          `[WEB PUSH] ${subscription.id}: SUCCESS`
-        );
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : String(error);
-
-        results.webpush.push({
-          id: subscription.id,
-          success: false,
-          error: errorMessage,
-        });
-
-        console.error(
-          `[WEB PUSH] ${subscription.id}: FAILED - ${errorMessage}`
-        );
-      }
-    }
-
-    // FIREBASE CLOUD MESSAGING
     try {
       const serviceAccountRaw = Deno.env.get(
         "FIREBASE_SERVICE_ACCOUNT"
@@ -167,7 +105,7 @@ Deno.serve(async (req) => {
       const { data: tokens, error: tokenError } =
         await supabase
           .from("fcm_tokens")
-          .select("id, token");
+          .select("id, user_id, token");
 
       if (tokenError) {
         throw new Error(
@@ -177,7 +115,7 @@ Deno.serve(async (req) => {
       }
 
       console.log(
-        `[FCM] Jumlah token ditemukan: ${(tokens ?? []).length}`
+        `[FCM] Jumlah token: ${(tokens ?? []).length}`
       );
 
       for (const item of tokens ?? []) {
@@ -225,42 +163,56 @@ Deno.serve(async (req) => {
 
           if (response.ok) {
             console.log(
-              `[FCM] Device ${item.id}: SUCCESS`
+              `[FCM] ${item.id}: SUCCESS`
             );
-          } else {
-            console.error(
-              `[FCM] Device ${item.id}: FAILED`,
-              JSON.stringify({
-                status: response.status,
-                error: responseBody?.error?.message,
-                code: responseBody?.error?.status,
-              })
-            );
-          }
 
-          // Hapus token yang sudah tidak valid.
-          if (
-            !response.ok &&
-            responseBody?.error?.details?.some(
-              (detail: { errorCode?: string }) =>
-                detail.errorCode === "UNREGISTERED"
-            )
-          ) {
-            const { error: deleteError } = await supabase
-              .from("fcm_tokens")
-              .delete()
-              .eq("id", item.id);
-
-            if (deleteError) {
-              console.error(
-                "[FCM] Gagal menghapus token tidak valid:",
-                deleteError.message
-              );
-            } else {
-              console.log(
-                `[FCM] Token tidak valid dihapus: ${item.id}`
-              );
+            if (item.user_id) {
+              fcmSuccessUsers.add(item.user_id);
             }
+          } else {
+            const errorMessage = String(
+              responseBody?.error?.message || ""
+            );
+
+            const isInvalidToken =
+              response.status === 404 ||
+              responseBody?.error?.details?.some(
+                (detail: { errorCode?: string }) =>
+                  detail.errorCode === "UNREGISTERED"
+              );
+
+            if (
+              isInvalidToken &&
+              (
+                errorMessage.includes("NotRegistered") ||
+                response.status === 404 ||
+                responseBody?.error?.details?.some(
+                  (detail: { errorCode?: string }) =>
+                    detail.errorCode === "UNREGISTERED"
+                )
+              )
+            ) {
+              const { error: deleteError } =
+                await supabase
+                  .from("fcm_tokens")
+                  .delete()
+                  .eq("id", item.id);
+
+              if (deleteError) {
+                console.error(
+                  "[FCM] Gagal menghapus token:",
+                  deleteError.message
+                );
+              } else {
+                console.log(
+                  `[FCM] Token tidak valid dihapus: ${item.id}`
+                );
+              }
+            }
+
+            console.error(
+              `[FCM] ${item.id}: FAILED - ${errorMessage}`
+            );
           }
         } catch (error) {
           const errorMessage =
@@ -275,7 +227,7 @@ Deno.serve(async (req) => {
           });
 
           console.error(
-            `[FCM] Device ${item.id}: ${errorMessage}`
+            `[FCM] ${item.id}: ${errorMessage}`
           );
         }
       }
@@ -296,7 +248,102 @@ Deno.serve(async (req) => {
       );
     }
 
-    // FINAL DEBUG LOG
+    console.log(
+      `[FCM] User berhasil: ${fcmSuccessUsers.size}`
+    );
+
+    // =====================================
+    // 2. WEB PUSH
+    // =====================================
+
+    const { data: subscriptions, error: webError } =
+      await supabase
+        .from("push_subscriptions")
+        .select("id, user_id, endpoint, p256dh, auth");
+
+    if (webError) {
+      throw new Error(
+        "Gagal mengambil Web Push subscriptions: " +
+          webError.message
+      );
+    }
+
+    console.log(
+      `[WEB PUSH] Jumlah subscription: ${(subscriptions ?? []).length}`
+    );
+
+    for (const subscription of subscriptions ?? []) {
+      // Lewati Web Push jika user sudah berhasil menerima FCM.
+      if (
+        subscription.user_id &&
+        fcmSuccessUsers.has(subscription.user_id)
+      ) {
+        results.webpush.push({
+          id: subscription.id,
+          success: true,
+          skipped: true,
+          reason: "User sudah menerima FCM.",
+        });
+
+        console.log(
+          `[WEB PUSH] ${subscription.id}: SKIPPED - FCM berhasil`
+        );
+
+        continue;
+      }
+
+      try {
+        if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+          throw new Error(
+            "VAPID keys belum dikonfigurasi."
+          );
+        }
+
+        await webpush.sendNotification(
+          {
+            endpoint: subscription.endpoint,
+            keys: {
+              p256dh: subscription.p256dh,
+              auth: subscription.auth,
+            },
+          },
+          JSON.stringify({
+            title,
+            message,
+            url,
+          })
+        );
+
+        results.webpush.push({
+          id: subscription.id,
+          success: true,
+        });
+
+        console.log(
+          `[WEB PUSH] ${subscription.id}: SUCCESS`
+        );
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : String(error);
+
+        results.webpush.push({
+          id: subscription.id,
+          success: false,
+          error: errorMessage,
+        });
+
+        console.error(
+          `[WEB PUSH] ${subscription.id}: FAILED - ${errorMessage}`
+        );
+      }
+    }
+
+    // =====================================
+    // FINAL RESULTS
+    // =====================================
+
     console.log(
       "[PUSH FINAL RESULTS]",
       JSON.stringify(results)
