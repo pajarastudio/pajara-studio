@@ -5,6 +5,7 @@ import { GoogleAuth } from "npm:google-auth-library@9";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY");
+const PUSH_WEBHOOK_SECRET = Deno.env.get("PUSH_WEBHOOK_SECRET");
 
 const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
 const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
@@ -34,8 +35,41 @@ Deno.serve(async (req) => {
     );
   }
 
+  // =====================================
+  // 1. WEBHOOK AUTHENTICATION
+  // =====================================
+
+  if (!PUSH_WEBHOOK_SECRET) {
+    console.error(
+      "[SECURITY] PUSH_WEBHOOK_SECRET belum dikonfigurasi."
+    );
+
+    return Response.json(
+      { success: false, error: "Server configuration error" },
+      { status: 500 }
+    );
+  }
+
+  const providedSecret = req.headers.get(
+    "x-pajara-webhook-secret"
+  );
+
+  if (
+    !providedSecret ||
+    providedSecret !== PUSH_WEBHOOK_SECRET
+  ) {
+    console.warn(
+      "[SECURITY] Unauthorized webhook request."
+    );
+
+    return Response.json(
+      { success: false, error: "Unauthorized" },
+      { status: 401 }
+    );
+  }
+
   try {
-    console.log("[PUSH] Request diterima.");
+    console.log("[PUSH] Request diterima dan terautentikasi.");
 
     const body = await req.json();
 
@@ -49,7 +83,7 @@ Deno.serve(async (req) => {
     };
 
     // =====================================
-    // 1. VERIFIKASI PENERIMA ADMIN
+    // 2. VERIFIKASI PENERIMA ADMIN
     // =====================================
 
     const { data: admins, error: adminError } =
@@ -65,29 +99,26 @@ Deno.serve(async (req) => {
       );
     }
 
-    const adminUserIds = new Set(
-      (admins ?? []).map((admin) => admin.id)
-    );
+    const adminIds = [
+      ...new Set((admins ?? []).map((admin) => admin.id)),
+    ];
 
     console.log(
-      `[SECURITY] Jumlah akun admin: ${adminUserIds.size}`
+      `[SECURITY] Jumlah akun admin: ${adminIds.length}`
     );
 
-    if (adminUserIds.size === 0) {
+    if (adminIds.length === 0) {
       return Response.json({
         success: true,
-        message: "Tidak ada akun admin yang terdaftar.",
+        message: "Tidak ada akun admin.",
         results,
       });
     }
 
-    const adminIds = [...adminUserIds];
-
-    // Pengguna yang berhasil menerima FCM
     const fcmSuccessUsers = new Set<string>();
 
     // =====================================
-    // 2. FIREBASE CLOUD MESSAGING
+    // 3. FIREBASE CLOUD MESSAGING
     // =====================================
 
     try {
@@ -198,11 +229,11 @@ Deno.serve(async (req) => {
           });
 
           if (response.ok) {
+            fcmSuccessUsers.add(item.user_id);
+
             console.log(
               `[FCM] ${item.id}: SUCCESS`
             );
-
-            fcmSuccessUsers.add(item.user_id);
           } else {
             const details =
               responseBody?.error?.details ?? [];
@@ -275,7 +306,7 @@ Deno.serve(async (req) => {
     );
 
     // =====================================
-    // 3. WEB PUSH FALLBACK
+    // 4. WEB PUSH FALLBACK
     // =====================================
 
     const { data: subscriptions, error: webError } =
@@ -296,7 +327,6 @@ Deno.serve(async (req) => {
     );
 
     for (const subscription of subscriptions ?? []) {
-      // Lewati jika pengguna sudah berhasil menerima FCM.
       if (
         subscription.user_id &&
         fcmSuccessUsers.has(subscription.user_id)
@@ -364,7 +394,7 @@ Deno.serve(async (req) => {
     }
 
     // =====================================
-    // 4. FINAL RESULTS
+    // 5. FINAL RESULTS
     // =====================================
 
     console.log(
@@ -375,7 +405,7 @@ Deno.serve(async (req) => {
     return Response.json({
       success: true,
       message: "Proses pengiriman notifikasi selesai.",
-      admin_count: adminUserIds.size,
+      admin_count: adminIds.length,
       fcm_success_users: fcmSuccessUsers.size,
       results,
     });
