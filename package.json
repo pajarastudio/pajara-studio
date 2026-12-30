@@ -1,3 +1,4 @@
+
 {
   "name": "pajara-studio",
   "private": true,
@@ -11,10 +12,5 @@
     "build": "pnpm --recursive build",
     "lint": "pnpm --recursive lint",
     "typecheck": "pnpm --recursive typecheck"
-  },
-  "pnpm": {
-    "overrides": {
-      "@smithy/signature-v4": "5.7.6"
-    }
   }
 }
