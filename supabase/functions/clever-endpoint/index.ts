@@ -48,11 +48,46 @@ Deno.serve(async (req) => {
       webpush: [] as unknown[],
     };
 
-    // USER YANG BERHASIL MENERIMA FCM
+    // =====================================
+    // 1. VERIFIKASI PENERIMA ADMIN
+    // =====================================
+
+    const { data: admins, error: adminError } =
+      await supabase
+        .from("profiles_v2")
+        .select("id")
+        .eq("role", "admin");
+
+    if (adminError) {
+      throw new Error(
+        "Gagal memverifikasi admin: " +
+        adminError.message
+      );
+    }
+
+    const adminUserIds = new Set(
+      (admins ?? []).map((admin) => admin.id)
+    );
+
+    console.log(
+      `[SECURITY] Jumlah akun admin: ${adminUserIds.size}`
+    );
+
+    if (adminUserIds.size === 0) {
+      return Response.json({
+        success: true,
+        message: "Tidak ada akun admin yang terdaftar.",
+        results,
+      });
+    }
+
+    const adminIds = [...adminUserIds];
+
+    // Pengguna yang berhasil menerima FCM
     const fcmSuccessUsers = new Set<string>();
 
     // =====================================
-    // 1. FIREBASE CLOUD MESSAGING
+    // 2. FIREBASE CLOUD MESSAGING
     // =====================================
 
     try {
@@ -105,17 +140,18 @@ Deno.serve(async (req) => {
       const { data: tokens, error: tokenError } =
         await supabase
           .from("fcm_tokens")
-          .select("id, user_id, token");
+          .select("id, user_id, token")
+          .in("user_id", adminIds);
 
       if (tokenError) {
         throw new Error(
           "Gagal mengambil FCM tokens: " +
-            tokenError.message
+          tokenError.message
         );
       }
 
       console.log(
-        `[FCM] Jumlah token: ${(tokens ?? []).length}`
+        `[FCM] Jumlah token admin: ${(tokens ?? []).length}`
       );
 
       for (const item of tokens ?? []) {
@@ -166,32 +202,17 @@ Deno.serve(async (req) => {
               `[FCM] ${item.id}: SUCCESS`
             );
 
-            if (item.user_id) {
-              fcmSuccessUsers.add(item.user_id);
-            }
+            fcmSuccessUsers.add(item.user_id);
           } else {
-            const errorMessage = String(
-              responseBody?.error?.message || ""
+            const details =
+              responseBody?.error?.details ?? [];
+
+            const isUnregistered = details.some(
+              (detail: { errorCode?: string }) =>
+                detail.errorCode === "UNREGISTERED"
             );
 
-            const isInvalidToken =
-              response.status === 404 ||
-              responseBody?.error?.details?.some(
-                (detail: { errorCode?: string }) =>
-                  detail.errorCode === "UNREGISTERED"
-              );
-
-            if (
-              isInvalidToken &&
-              (
-                errorMessage.includes("NotRegistered") ||
-                response.status === 404 ||
-                responseBody?.error?.details?.some(
-                  (detail: { errorCode?: string }) =>
-                    detail.errorCode === "UNREGISTERED"
-                )
-              )
-            ) {
+            if (isUnregistered) {
               const { error: deleteError } =
                 await supabase
                   .from("fcm_tokens")
@@ -211,7 +232,8 @@ Deno.serve(async (req) => {
             }
 
             console.error(
-              `[FCM] ${item.id}: FAILED - ${errorMessage}`
+              `[FCM] ${item.id}: FAILED -`,
+              responseBody?.error?.message
             );
           }
         } catch (error) {
@@ -253,27 +275,28 @@ Deno.serve(async (req) => {
     );
 
     // =====================================
-    // 2. WEB PUSH
+    // 3. WEB PUSH FALLBACK
     // =====================================
 
     const { data: subscriptions, error: webError } =
       await supabase
         .from("push_subscriptions")
-        .select("id, user_id, endpoint, p256dh, auth");
+        .select("id, user_id, endpoint, p256dh, auth")
+        .in("user_id", adminIds);
 
     if (webError) {
       throw new Error(
         "Gagal mengambil Web Push subscriptions: " +
-          webError.message
+        webError.message
       );
     }
 
     console.log(
-      `[WEB PUSH] Jumlah subscription: ${(subscriptions ?? []).length}`
+      `[WEB PUSH] Jumlah subscription admin: ${(subscriptions ?? []).length}`
     );
 
     for (const subscription of subscriptions ?? []) {
-      // Lewati Web Push jika user sudah berhasil menerima FCM.
+      // Lewati jika pengguna sudah berhasil menerima FCM.
       if (
         subscription.user_id &&
         fcmSuccessUsers.has(subscription.user_id)
@@ -341,7 +364,7 @@ Deno.serve(async (req) => {
     }
 
     // =====================================
-    // FINAL RESULTS
+    // 4. FINAL RESULTS
     // =====================================
 
     console.log(
@@ -352,6 +375,8 @@ Deno.serve(async (req) => {
     return Response.json({
       success: true,
       message: "Proses pengiriman notifikasi selesai.",
+      admin_count: adminUserIds.size,
+      fcm_success_users: fcmSuccessUsers.size,
       results,
     });
   } catch (error) {
