@@ -14,10 +14,7 @@ if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
   throw new Error("Supabase environment variables belum lengkap.");
 }
 
-const supabase = createClient(
-  SUPABASE_URL,
-  SERVICE_ROLE_KEY
-);
+const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
   webpush.setVapidDetails(
@@ -25,6 +22,32 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
     VAPID_PUBLIC_KEY,
     VAPID_PRIVATE_KEY
   );
+}
+
+type PushResult = {
+  id?: string;
+  success: boolean;
+  status?: number;
+  skipped?: boolean;
+  expired?: boolean;
+  error?: string;
+  reason?: string;
+};
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function getStatusCode(error: unknown): number {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "statusCode" in error
+  ) {
+    return Number(error.statusCode);
+  }
+
+  return 0;
 }
 
 Deno.serve(async (req) => {
@@ -35,14 +58,8 @@ Deno.serve(async (req) => {
     );
   }
 
-  // =====================================
-  // 1. WEBHOOK AUTHENTICATION
-  // =====================================
-
   if (!PUSH_WEBHOOK_SECRET) {
-    console.error(
-      "[SECURITY] PUSH_WEBHOOK_SECRET belum dikonfigurasi."
-    );
+    console.error("[SECURITY] PUSH_WEBHOOK_SECRET belum dikonfigurasi.");
 
     return Response.json(
       { success: false, error: "Server configuration error" },
@@ -50,17 +67,13 @@ Deno.serve(async (req) => {
     );
   }
 
-  const providedSecret = req.headers.get(
-    "x-pajara-webhook-secret"
-  );
+  const providedSecret = req.headers.get("x-pajara-webhook-secret");
 
   if (
     !providedSecret ||
     providedSecret !== PUSH_WEBHOOK_SECRET
   ) {
-    console.warn(
-      "[SECURITY] Unauthorized webhook request."
-    );
+    console.warn("[SECURITY] Unauthorized webhook request.");
 
     return Response.json(
       { success: false, error: "Unauthorized" },
@@ -73,29 +86,30 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
 
-    const title = body.title || "Pajara Studio";
-    const message = body.message || "Ada aktivitas baru.";
-    const url = body.url || "/dashboard";
+    const title = String(body.title || "Pajara Studio");
+    const message = String(body.message || "Ada aktivitas baru.");
+    const url = String(body.url || "/dashboard");
 
-    const results = {
-      fcm: [] as unknown[],
-      webpush: [] as unknown[],
+    const results: {
+      fcm: PushResult[];
+      webpush: PushResult[];
+    } = {
+      fcm: [],
+      webpush: [],
     };
 
     // =====================================
-    // 2. VERIFIKASI PENERIMA ADMIN
+    // 1. VERIFIKASI ADMIN
     // =====================================
 
-    const { data: admins, error: adminError } =
-      await supabase
-        .from("profiles_v2")
-        .select("id")
-        .eq("role", "admin");
+    const { data: admins, error: adminError } = await supabase
+      .from("profiles_v2")
+      .select("id")
+      .eq("role", "admin");
 
     if (adminError) {
       throw new Error(
-        "Gagal memverifikasi admin: " +
-        adminError.message
+        "Gagal memverifikasi admin: " + adminError.message
       );
     }
 
@@ -103,14 +117,13 @@ Deno.serve(async (req) => {
       ...new Set((admins ?? []).map((admin) => admin.id)),
     ];
 
-    console.log(
-      `[SECURITY] Jumlah akun admin: ${adminIds.length}`
-    );
+    console.log(`[SECURITY] Jumlah akun admin: ${adminIds.length}`);
 
     if (adminIds.length === 0) {
       return Response.json({
         success: true,
         message: "Tidak ada akun admin.",
+        admin_count: 0,
         results,
       });
     }
@@ -118,7 +131,7 @@ Deno.serve(async (req) => {
     const fcmSuccessUsers = new Set<string>();
 
     // =====================================
-    // 3. FIREBASE CLOUD MESSAGING
+    // 2. FIREBASE CLOUD MESSAGING
     // =====================================
 
     try {
@@ -168,16 +181,14 @@ Deno.serve(async (req) => {
         );
       }
 
-      const { data: tokens, error: tokenError } =
-        await supabase
-          .from("fcm_tokens")
-          .select("id, user_id, token")
-          .in("user_id", adminIds);
+      const { data: tokens, error: tokenError } = await supabase
+        .from("fcm_tokens")
+        .select("id, user_id, token")
+        .in("user_id", adminIds);
 
       if (tokenError) {
         throw new Error(
-          "Gagal mengambil FCM tokens: " +
-          tokenError.message
+          "Gagal mengambil FCM tokens: " + tokenError.message
         );
       }
 
@@ -203,7 +214,7 @@ Deno.serve(async (req) => {
                     body: message,
                   },
                   data: {
-                    url: String(url),
+                    url,
                   },
                   android: {
                     priority: "high",
@@ -225,18 +236,15 @@ Deno.serve(async (req) => {
             error: response.ok
               ? undefined
               : responseBody?.error?.message ||
-                responseBody,
+                JSON.stringify(responseBody),
           });
 
           if (response.ok) {
             fcmSuccessUsers.add(item.user_id);
 
-            console.log(
-              `[FCM] ${item.id}: SUCCESS`
-            );
+            console.log(`[FCM] ${item.id}: SUCCESS`);
           } else {
-            const details =
-              responseBody?.error?.details ?? [];
+            const details = responseBody?.error?.details ?? [];
 
             const isUnregistered = details.some(
               (detail: { errorCode?: string }) =>
@@ -244,11 +252,10 @@ Deno.serve(async (req) => {
             );
 
             if (isUnregistered) {
-              const { error: deleteError } =
-                await supabase
-                  .from("fcm_tokens")
-                  .delete()
-                  .eq("id", item.id);
+              const { error: deleteError } = await supabase
+                .from("fcm_tokens")
+                .delete()
+                .eq("id", item.id);
 
               if (deleteError) {
                 console.error(
@@ -268,37 +275,26 @@ Deno.serve(async (req) => {
             );
           }
         } catch (error) {
-          const errorMessage =
-            error instanceof Error
-              ? error.message
-              : String(error);
-
           results.fcm.push({
             id: item.id,
             success: false,
-            error: errorMessage,
+            error: getErrorMessage(error),
           });
 
           console.error(
-            `[FCM] ${item.id}: ${errorMessage}`
+            `[FCM] ${item.id}: ${getErrorMessage(error)}`
           );
         }
       }
     } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : String(error);
+      const errorMessage = getErrorMessage(error);
 
       results.fcm.push({
         success: false,
         error: errorMessage,
       });
 
-      console.error(
-        "[FCM FATAL ERROR]",
-        errorMessage
-      );
+      console.error("[FCM FATAL ERROR]", errorMessage);
     }
 
     console.log(
@@ -306,7 +302,7 @@ Deno.serve(async (req) => {
     );
 
     // =====================================
-    // 4. WEB PUSH FALLBACK
+    // 3. WEB PUSH FALLBACK
     // =====================================
 
     const { data: subscriptions, error: webError } =
@@ -323,14 +319,13 @@ Deno.serve(async (req) => {
     }
 
     console.log(
-      `[WEB PUSH] Jumlah subscription admin: ${(subscriptions ?? []).length}`
+      `[WEB PUSH] Jumlah subscription admin: ${
+        (subscriptions ?? []).length
+      }`
     );
 
     for (const subscription of subscriptions ?? []) {
-      if (
-        subscription.user_id &&
-        fcmSuccessUsers.has(subscription.user_id)
-      ) {
+      if (fcmSuccessUsers.has(subscription.user_id)) {
         results.webpush.push({
           id: subscription.id,
           success: true,
@@ -347,9 +342,7 @@ Deno.serve(async (req) => {
 
       try {
         if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
-          throw new Error(
-            "VAPID keys belum dikonfigurasi."
-          );
+          throw new Error("VAPID keys belum dikonfigurasi.");
         }
 
         await webpush.sendNotification(
@@ -376,14 +369,33 @@ Deno.serve(async (req) => {
           `[WEB PUSH] ${subscription.id}: SUCCESS`
         );
       } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : String(error);
+        const errorMessage = getErrorMessage(error);
+        const statusCode = getStatusCode(error);
+        const isExpired = statusCode === 404 || statusCode === 410;
+
+        if (isExpired) {
+          const { error: deleteError } = await supabase
+            .from("push_subscriptions")
+            .delete()
+            .eq("id", subscription.id);
+
+          if (deleteError) {
+            console.error(
+              `[WEB PUSH] Gagal menghapus subscription ${subscription.id}:`,
+              deleteError.message
+            );
+          } else {
+            console.log(
+              `[WEB PUSH] Subscription kedaluwarsa dihapus: ${subscription.id}`
+            );
+          }
+        }
 
         results.webpush.push({
           id: subscription.id,
           success: false,
+          status: statusCode || undefined,
+          expired: isExpired,
           error: errorMessage,
         });
 
@@ -394,31 +406,71 @@ Deno.serve(async (req) => {
     }
 
     // =====================================
-    // 5. FINAL RESULTS
+    // 4. RINGKASAN HASIL
     // =====================================
+
+    const fcmSuccess = results.fcm.filter(
+      (item) => item.success && !item.skipped
+    ).length;
+
+    const webpushSuccess = results.webpush.filter(
+      (item) => item.success && !item.skipped
+    ).length;
+
+    const webpushSkipped = results.webpush.filter(
+      (item) => item.skipped
+    ).length;
+
+    const expiredSubscriptions = results.webpush.filter(
+      (item) => item.expired
+    ).length;
+
+    const attempted =
+      results.fcm.length + results.webpush.length;
+
+    const delivered =
+      fcmSuccess + webpushSuccess;
+
+    const success = delivered > 0 || attempted === 0;
+
+    const summary = {
+      admin_count: adminIds.length,
+      fcm_success: fcmSuccess,
+      fcm_failed: results.fcm.filter(
+        (item) => !item.success
+      ).length,
+      fcm_success_users: fcmSuccessUsers.size,
+      webpush_success: webpushSuccess,
+      webpush_failed: results.webpush.filter(
+        (item) => !item.success
+      ).length,
+      webpush_skipped: webpushSkipped,
+      expired_subscriptions_removed: expiredSubscriptions,
+      total_delivered: delivered,
+    };
 
     console.log(
       "[PUSH FINAL RESULTS]",
-      JSON.stringify(results)
+      JSON.stringify({ summary, results })
     );
 
-    return Response.json({
-      success: true,
-      message: "Proses pengiriman notifikasi selesai.",
-      admin_count: adminIds.length,
-      fcm_success_users: fcmSuccessUsers.size,
-      results,
-    });
+    return Response.json(
+      {
+        success,
+        message: success
+          ? "Proses pengiriman notifikasi selesai."
+          : "Tidak ada notifikasi yang berhasil dikirim.",
+        summary,
+        results,
+      },
+      {
+        status: success ? 200 : 502,
+      }
+    );
   } catch (error) {
-    const errorMessage =
-      error instanceof Error
-        ? error.message
-        : String(error);
+    const errorMessage = getErrorMessage(error);
 
-    console.error(
-      "[PUSH FATAL ERROR]",
-      errorMessage
-    );
+    console.error("[PUSH FATAL ERROR]", errorMessage);
 
     return Response.json(
       {
