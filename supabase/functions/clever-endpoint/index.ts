@@ -37,6 +37,8 @@ Deno.serve(async (req) => {
   }
 
   try {
+    console.log("[PUSH] Request diterima.");
+
     const body = await req.json();
 
     const title = body.title || "Pajara Studio";
@@ -60,6 +62,10 @@ Deno.serve(async (req) => {
           webError.message
       );
     }
+
+    console.log(
+      `[WEB PUSH] Jumlah subscription: ${(subscriptions ?? []).length}`
+    );
 
     for (const subscription of subscriptions ?? []) {
       try {
@@ -88,15 +94,25 @@ Deno.serve(async (req) => {
           id: subscription.id,
           success: true,
         });
+
+        console.log(
+          `[WEB PUSH] ${subscription.id}: SUCCESS`
+        );
       } catch (error) {
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : String(error);
+
         results.webpush.push({
           id: subscription.id,
           success: false,
-          error:
-            error instanceof Error
-              ? error.message
-              : String(error),
+          error: errorMessage,
         });
+
+        console.error(
+          `[WEB PUSH] ${subscription.id}: FAILED - ${errorMessage}`
+        );
       }
     }
 
@@ -118,7 +134,7 @@ Deno.serve(async (req) => {
         serviceAccount = JSON.parse(serviceAccountRaw);
       } catch {
         throw new Error(
-          "FIREBASE_SERVICE_ACCOUNT bukan JSON valid. Periksa kembali secret Firebase."
+          "FIREBASE_SERVICE_ACCOUNT bukan JSON valid."
         );
       }
 
@@ -160,6 +176,10 @@ Deno.serve(async (req) => {
         );
       }
 
+      console.log(
+        `[FCM] Jumlah token ditemukan: ${(tokens ?? []).length}`
+      );
+
       for (const item of tokens ?? []) {
         try {
           const response = await fetch(
@@ -180,6 +200,12 @@ Deno.serve(async (req) => {
                   data: {
                     url: String(url),
                   },
+                  android: {
+                    priority: "high",
+                    notification: {
+                      channel_id: "default",
+                    },
+                  },
                 },
               }),
             }
@@ -190,10 +216,27 @@ Deno.serve(async (req) => {
           results.fcm.push({
             id: item.id,
             success: response.ok,
+            status: response.status,
             error: response.ok
               ? undefined
-              : responseBody,
+              : responseBody?.error?.message ||
+                responseBody,
           });
+
+          if (response.ok) {
+            console.log(
+              `[FCM] Device ${item.id}: SUCCESS`
+            );
+          } else {
+            console.error(
+              `[FCM] Device ${item.id}: FAILED`,
+              JSON.stringify({
+                status: response.status,
+                error: responseBody?.error?.message,
+                code: responseBody?.error?.status,
+              })
+            );
+          }
 
           // Hapus token yang sudah tidak valid.
           if (
@@ -203,31 +246,61 @@ Deno.serve(async (req) => {
                 detail.errorCode === "UNREGISTERED"
             )
           ) {
-            await supabase
+            const { error: deleteError } = await supabase
               .from("fcm_tokens")
               .delete()
               .eq("id", item.id);
+
+            if (deleteError) {
+              console.error(
+                "[FCM] Gagal menghapus token tidak valid:",
+                deleteError.message
+              );
+            } else {
+              console.log(
+                `[FCM] Token tidak valid dihapus: ${item.id}`
+              );
+            }
           }
         } catch (error) {
+          const errorMessage =
+            error instanceof Error
+              ? error.message
+              : String(error);
+
           results.fcm.push({
             id: item.id,
             success: false,
-            error:
-              error instanceof Error
-                ? error.message
-                : String(error),
+            error: errorMessage,
           });
+
+          console.error(
+            `[FCM] Device ${item.id}: ${errorMessage}`
+          );
         }
       }
     } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : String(error);
+
       results.fcm.push({
         success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : String(error),
+        error: errorMessage,
       });
+
+      console.error(
+        "[FCM FATAL ERROR]",
+        errorMessage
+      );
     }
+
+    // FINAL DEBUG LOG
+    console.log(
+      "[PUSH FINAL RESULTS]",
+      JSON.stringify(results)
+    );
 
     return Response.json({
       success: true,
@@ -235,13 +308,20 @@ Deno.serve(async (req) => {
       results,
     });
   } catch (error) {
+    const errorMessage =
+      error instanceof Error
+        ? error.message
+        : String(error);
+
+    console.error(
+      "[PUSH FATAL ERROR]",
+      errorMessage
+    );
+
     return Response.json(
       {
         success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : String(error),
+        error: errorMessage,
       },
       { status: 500 }
     );
