@@ -14,11 +14,13 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
 
+const CHANNEL_ID = "pajara_admin_alerts";
+
 export default function PushNotification() {
   const [status, setStatus] = useState("Memeriksa FCM...");
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) {
+    if (Capacitor.getPlatform() !== "android") {
       setStatus("FCM hanya aktif di aplikasi Android.");
       return;
     }
@@ -28,6 +30,18 @@ export default function PushNotification() {
 
     async function setupFCM() {
       try {
+        setStatus("Membuat notification channel...");
+
+        await PushNotifications.createChannel({
+          id: CHANNEL_ID,
+          name: "Pajara Admin",
+          description: "Notifikasi aktivitas Pajara Admin",
+          importance: 5,
+          sound: "pajara_notification",
+          vibration: true,
+          visibility: 1,
+        });
+
         setStatus("Memeriksa login admin...");
 
         const {
