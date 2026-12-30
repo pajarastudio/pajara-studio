@@ -5,15 +5,20 @@ import { GoogleAuth } from "npm:google-auth-library@9";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY");
 const PUSH_WEBHOOK_SECRET = Deno.env.get("PUSH_WEBHOOK_SECRET");
+const FIREBASE_SERVICE_ACCOUNT = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
 
 if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
   throw new Error("Supabase environment variables belum lengkap.");
 }
 
-const supabase = createClient(
-  SUPABASE_URL,
-  SERVICE_ROLE_KEY
-);
+const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+
+type FCMResult = {
+  id?: string;
+  success: boolean;
+  status?: number;
+  error?: string;
+};
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -27,14 +32,8 @@ Deno.serve(async (req) => {
     );
   }
 
-  // =====================================
-  // 1. WEBHOOK AUTHENTICATION
-  // =====================================
-
   if (!PUSH_WEBHOOK_SECRET) {
-    console.error(
-      "[SECURITY] PUSH_WEBHOOK_SECRET belum dikonfigurasi."
-    );
+    console.error("[SECURITY] PUSH_WEBHOOK_SECRET belum dikonfigurasi.");
 
     return Response.json(
       { success: false, error: "Server configuration error" },
@@ -42,17 +41,10 @@ Deno.serve(async (req) => {
     );
   }
 
-  const providedSecret = req.headers.get(
-    "x-pajara-webhook-secret"
-  );
+  const providedSecret = req.headers.get("x-pajara-webhook-secret");
 
-  if (
-    !providedSecret ||
-    providedSecret !== PUSH_WEBHOOK_SECRET
-  ) {
-    console.warn(
-      "[SECURITY] Unauthorized webhook request."
-    );
+  if (!providedSecret || providedSecret !== PUSH_WEBHOOK_SECRET) {
+    console.warn("[SECURITY] Unauthorized webhook request.");
 
     return Response.json(
       { success: false, error: "Unauthorized" },
@@ -61,9 +53,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    console.log(
-      "[PUSH] Request diterima dan terautentikasi."
-    );
+    console.log("[PUSH] Request diterima dan terautentikasi.");
 
     const body = await req.json();
 
@@ -71,61 +61,81 @@ Deno.serve(async (req) => {
     const message = String(body.message || "Ada aktivitas baru.");
     const url = String(body.url || "/dashboard");
 
-    const results: {
-      id?: string;
-      success: boolean;
-      status?: number;
-      error?: string;
-    }[] = [];
-
     // =====================================
-    // 2. VERIFIKASI ADMIN
+    // 1. VERIFIKASI ADMIN
     // =====================================
 
-    const { data: admins, error: adminError } =
-      await supabase
-        .from("profiles_v2")
-        .select("id")
-        .eq("role", "admin");
+    const { data: admins, error: adminError } = await supabase
+      .from("profiles_v2")
+      .select("id")
+      .eq("role", "admin");
 
     if (adminError) {
       throw new Error(
-        "Gagal memverifikasi admin: " +
-        adminError.message
+        "Gagal memverifikasi admin: " + adminError.message
       );
     }
 
     const adminIds = [
-      ...new Set(
-        (admins ?? []).map((admin) => admin.id)
-      ),
+      ...new Set((admins ?? []).map((admin) => admin.id)),
     ];
 
-    console.log(
-      `[SECURITY] Jumlah akun admin: ${adminIds.length}`
-    );
+    console.log(`[SECURITY] Jumlah akun admin: ${adminIds.length}`);
 
     if (adminIds.length === 0) {
-      return Response.json(
-        {
-          success: false,
-          message: "Tidak ada akun admin.",
+      return Response.json({
+        success: true,
+        message: "Tidak ada akun admin.",
+        summary: {
           admin_count: 0,
-          results,
+          fcm_tokens: 0,
+          fcm_success: 0,
+          fcm_failed: 0,
+          total_delivered: 0,
         },
-        { status: 503 }
-      );
+        results: [],
+      });
     }
 
     // =====================================
-    // 3. FIREBASE CONFIGURATION
+    // 2. AMBIL FCM TOKENS
     // =====================================
 
-    const serviceAccountRaw = Deno.env.get(
-      "FIREBASE_SERVICE_ACCOUNT"
-    );
+    const { data: tokens, error: tokenError } = await supabase
+      .from("fcm_tokens")
+      .select("id, user_id, token")
+      .in("user_id", adminIds);
 
-    if (!serviceAccountRaw) {
+    if (tokenError) {
+      throw new Error(
+        "Gagal mengambil FCM tokens: " + tokenError.message
+      );
+    }
+
+    const adminTokens = tokens ?? [];
+
+    console.log(`[FCM] Jumlah token admin: ${adminTokens.length}`);
+
+    if (adminTokens.length === 0) {
+      return Response.json({
+        success: true,
+        message: "Tidak ada FCM token untuk akun admin.",
+        summary: {
+          admin_count: adminIds.length,
+          fcm_tokens: 0,
+          fcm_success: 0,
+          fcm_failed: 0,
+          total_delivered: 0,
+        },
+        results: [],
+      });
+    }
+
+    // =====================================
+    // 3. FIREBASE AUTHENTICATION
+    // =====================================
+
+    if (!FIREBASE_SERVICE_ACCOUNT) {
       throw new Error(
         "FIREBASE_SERVICE_ACCOUNT belum tersedia."
       );
@@ -134,7 +144,7 @@ Deno.serve(async (req) => {
     let serviceAccount;
 
     try {
-      serviceAccount = JSON.parse(serviceAccountRaw);
+      serviceAccount = JSON.parse(FIREBASE_SERVICE_ACCOUNT);
     } catch {
       throw new Error(
         "FIREBASE_SERVICE_ACCOUNT bukan JSON valid."
@@ -168,31 +178,12 @@ Deno.serve(async (req) => {
     }
 
     // =====================================
-    // 4. AMBIL TOKEN FCM ADMIN
+    // 4. KIRIM NOTIFIKASI FCM
     // =====================================
 
-    const { data: tokens, error: tokenError } =
-      await supabase
-        .from("fcm_tokens")
-        .select("id, user_id, token")
-        .in("user_id", adminIds);
+    const results: FCMResult[] = [];
 
-    if (tokenError) {
-      throw new Error(
-        "Gagal mengambil FCM tokens: " +
-        tokenError.message
-      );
-    }
-
-    console.log(
-      `[FCM] Jumlah token admin: ${(tokens ?? []).length}`
-    );
-
-    // =====================================
-    // 5. KIRIM NOTIFIKASI FCM
-    // =====================================
-
-    for (const item of tokens ?? []) {
+    for (const item of adminTokens) {
       try {
         const response = await fetch(
           `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`,
@@ -223,61 +214,40 @@ Deno.serve(async (req) => {
           }
         );
 
-        const responseText = await response.text();
+        const responseBody = await response.json();
 
-        let responseBody: Record<string, unknown> = {};
-
-        try {
-          responseBody = responseText
-            ? JSON.parse(responseText)
-            : {};
-        } catch {
-          responseBody = {
-            error: {
-              message: responseText || "Respons Firebase tidak valid.",
-            },
-          };
-        }
+        results.push({
+          id: item.id,
+          success: response.ok,
+          status: response.status,
+          error: response.ok
+            ? undefined
+            : responseBody?.error?.message ||
+              JSON.stringify(responseBody),
+        });
 
         if (response.ok) {
-          results.push({
-            id: item.id,
-            success: true,
-            status: response.status,
-          });
-
-          console.log(
-            `[FCM] ${item.id}: SUCCESS`
-          );
-
+          console.log(`[FCM] ${item.id}: SUCCESS`);
           continue;
         }
 
-        const firebaseError = responseBody.error as
-          | {
-              message?: string;
-              details?: {
-                errorCode?: string;
-              }[];
-            }
-          | undefined;
+        // Hapus token yang sudah tidak terdaftar di Firebase.
+        const details = responseBody?.error?.details ?? [];
 
-        const isUnregistered =
-          firebaseError?.details?.some(
-            (detail) =>
-              detail.errorCode === "UNREGISTERED"
-          ) ?? false;
+        const isUnregistered = details.some(
+          (detail: { errorCode?: string }) =>
+            detail.errorCode === "UNREGISTERED"
+        );
 
         if (isUnregistered) {
-          const { error: deleteError } =
-            await supabase
-              .from("fcm_tokens")
-              .delete()
-              .eq("id", item.id);
+          const { error: deleteError } = await supabase
+            .from("fcm_tokens")
+            .delete()
+            .eq("id", item.id);
 
           if (deleteError) {
             console.error(
-              `[FCM] Gagal menghapus token ${item.id}:`,
+              "[FCM] Gagal menghapus token:",
               deleteError.message
             );
           } else {
@@ -287,20 +257,9 @@ Deno.serve(async (req) => {
           }
         }
 
-        const errorMessage =
-          firebaseError?.message ||
-          responseText ||
-          "Pengiriman FCM gagal.";
-
-        results.push({
-          id: item.id,
-          success: false,
-          status: response.status,
-          error: errorMessage,
-        });
-
         console.error(
-          `[FCM] ${item.id}: FAILED - ${errorMessage}`
+          `[FCM] ${item.id}: FAILED -`,
+          responseBody?.error?.message
         );
       } catch (error) {
         const errorMessage = getErrorMessage(error);
@@ -318,7 +277,7 @@ Deno.serve(async (req) => {
     }
 
     // =====================================
-    // 6. FINAL RESULTS
+    // 5. RINGKASAN HASIL
     // =====================================
 
     const fcmSuccess = results.filter(
@@ -329,17 +288,17 @@ Deno.serve(async (req) => {
       (item) => !item.success
     ).length;
 
-    const totalTokens = tokens?.length ?? 0;
+    const totalDelivered = fcmSuccess;
+
+    const success = totalDelivered > 0;
 
     const summary = {
       admin_count: adminIds.length,
-      fcm_tokens: totalTokens,
+      fcm_tokens: adminTokens.length,
       fcm_success: fcmSuccess,
       fcm_failed: fcmFailed,
-      total_delivered: fcmSuccess,
+      total_delivered: totalDelivered,
     };
-
-    const success = fcmSuccess > 0;
 
     console.log(
       "[PUSH FINAL RESULTS]",
@@ -350,8 +309,8 @@ Deno.serve(async (req) => {
       {
         success,
         message: success
-          ? "Pengiriman notifikasi FCM selesai."
-          : "Tidak ada notifikasi FCM yang berhasil dikirim.",
+          ? "Notifikasi FCM berhasil diproses."
+          : "Tidak ada notifikasi yang berhasil dikirim.",
         summary,
         results,
       },
@@ -362,10 +321,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     const errorMessage = getErrorMessage(error);
 
-    console.error(
-      "[PUSH FATAL ERROR]",
-      errorMessage
-    );
+    console.error("[PUSH FATAL ERROR]", errorMessage);
 
     return Response.json(
       {
