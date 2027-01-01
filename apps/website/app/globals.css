@@ -6562,3 +6562,149 @@ line-height: 1.8;
   background: #f7f4ee !important;
   border-color: rgba(47, 107, 69, 0.18) !important;
 }
+
+
+/* =========================================
+   PAJARA — THEME SWITCH
+   Light / Dark mode
+========================================= */
+
+.pajara-site[data-theme="dark"] {
+  color-scheme: dark;
+  --green: #8fbd9a;
+  --green-dark: #b7d9bd;
+  --green-deep: #d4e8d7;
+  --brown: #d0ad87;
+  --cream: #111914;
+  --cream-dark: #19231c;
+  --white: #202b23;
+  --text: #edf2ed;
+  --muted: #aeb9b0;
+  --line: rgba(218, 231, 220, 0.13);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --shadow-md: 0 20px 55px rgba(0, 0, 0, 0.28);
+  --home-glass: rgba(27, 38, 30, 0.82);
+  --home-glass-border: rgba(220, 235, 222, 0.13);
+  --home-glass-shadow: 0 14px 42px rgba(0, 0, 0, 0.28);
+  background: #111914;
+  color: var(--text);
+}
+
+.pajara-site[data-theme="dark"] .pajara-nav-menu > a:not(.pajara-nav-button) {
+  color: #d4ded5;
+}
+
+.pajara-site[data-theme="dark"] .pajara-nav-menu {
+  background: rgba(27, 38, 30, 0.96);
+  border-color: rgba(220, 235, 222, 0.14);
+}
+
+.pajara-site[data-theme="dark"] .pajara-nav-menu > a {
+  color: #d4ded5;
+  border-bottom-color: rgba(220, 235, 222, 0.1);
+}
+
+.pajara-site[data-theme="dark"] .pajara-menu-toggle {
+  color: #e8f0e9;
+  background: rgba(35, 49, 39, 0.8);
+  border-color: rgba(220, 235, 222, 0.16);
+}
+
+.pajara-site[data-theme="dark"] .pajara-founder-card {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(208, 173, 135, 0.08), transparent 34%),
+    #202b23 !important;
+  border-color: rgba(220, 235, 222, 0.14) !important;
+  color: #edf2ed !important;
+}
+
+.pajara-site[data-theme="dark"] .pajara-founder-label,
+.pajara-site[data-theme="dark"] .pajara-founder-signature {
+  color: #d0ad87 !important;
+}
+
+.pajara-site[data-theme="dark"] .pajara-founder-heading h3,
+.pajara-site[data-theme="dark"] .pajara-founder-info strong,
+.pajara-site[data-theme="dark"] .pajara-founder-skill-group h4,
+.pajara-site[data-theme="dark"] .pajara-founder-skill-group h5,
+.pajara-site[data-theme="dark"] .pajara-founder-skill-group strong {
+  color: #dcecdf !important;
+}
+
+.pajara-site[data-theme="dark"] .pajara-founder-role,
+.pajara-site[data-theme="dark"] .pajara-founder-info span {
+  color: #b7c4b9 !important;
+}
+
+.pajara-site[data-theme="dark"] .pajara-founder-info,
+.pajara-site[data-theme="dark"] .pajara-founder-info > div,
+.pajara-site[data-theme="dark"] .pajara-founder-skill-group {
+  border-color: rgba(220, 235, 222, 0.15) !important;
+}
+
+.pajara-site[data-theme="dark"] .pajara-founder-skill {
+  color: #e1ebe2 !important;
+  background: #29372d !important;
+  border-color: rgba(220, 235, 222, 0.16) !important;
+}
+
+.pajara-site .pajara-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 42px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(47, 107, 69, 0.16);
+  border-radius: 999px;
+  color: var(--green-dark);
+  background: rgba(255, 255, 255, 0.56);
+  box-shadow: 0 4px 14px rgba(33, 77, 50, 0.06);
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.pajara-site .pajara-theme-toggle svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+
+.pajara-site .pajara-theme-toggle span {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pajara-site .pajara-theme-toggle:hover {
+  background: rgba(47, 107, 69, 0.09);
+}
+
+.pajara-site[data-theme="dark"] .pajara-theme-toggle {
+  color: #e1ebe2;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(220, 235, 222, 0.17);
+  box-shadow: none;
+}
+
+.pajara-site[data-theme="dark"] .pajara-theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 900px) {
+  .pajara-site .pajara-theme-toggle {
+    margin-top: 8px;
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 680px) {
+  .pajara-site .pajara-theme-toggle {
+    width: 100%;
+    justify-content: center;
+    min-height: 43px;
+    margin-top: 10px;
+    border-radius: 12px;
+  }
+}
