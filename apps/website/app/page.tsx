@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -6,7 +5,7 @@ import Link from "next/link";
 import "./globals.css";
 
 const customerWeb = "https://pajara-customer.pajarastd.workers.dev/";
-const logo = "/755809946_1792613029385149_3739923459439876817_n.jpg";
+const logo = "/icon-192.png";
 
 const graphicServices = [
   {
@@ -367,11 +366,6 @@ export default function Home() {
                 <span className="pajara-service-arrow" aria-hidden="true">→</span>
               </article>
             ))}
-          </div>
-          <div className="pajara-service-action">
-            <a href={customerWeb} className="pajara-button pajara-button-primary">
-              Pesan Graphic Design
-            </a>
           </div>
         </div>
       </section>
