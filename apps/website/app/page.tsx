@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import "./globals.css";
 
@@ -198,15 +198,61 @@ function MenuIcon({ open }: { open: boolean }) {
   );
 }
 
+function ThemeIcon({ dark }: { dark: boolean }) {
+  return dark ? (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  ) : (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [themeReady, setThemeReady] = useState(false);
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("pajara-theme");
+
+    if (savedTheme === "dark" || savedTheme === "light") {
+      setTheme(savedTheme);
+    }
+
+    setThemeReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (themeReady) {
+      window.localStorage.setItem("pajara-theme", theme);
+    }
+  }, [theme, themeReady]);
 
   function closeMenu() {
     setMenuOpen(false);
   }
 
+  function toggleTheme() {
+    setTheme((current) => (current === "light" ? "dark" : "light"));
+  }
+
   return (
-    <main className="pajara-site pajara-home-v3">
+    <main className="pajara-site pajara-home-v3" data-theme={theme}>
       <nav className="pajara-nav" aria-label="Navigasi utama">
         <div className="pajara-container pajara-navbar-inner">
           <a href="#home" className="pajara-brand" onClick={closeMenu}>
@@ -238,6 +284,16 @@ export default function Home() {
             <a href={customerWeb} className="pajara-nav-button" onClick={closeMenu}>
               Pajara Customer
             </a>
+            <button
+              type="button"
+              className="pajara-theme-toggle"
+              onClick={toggleTheme}
+              aria-label={theme === "light" ? "Aktifkan dark mode" : "Aktifkan light mode"}
+              aria-pressed={theme === "dark"}
+            >
+              <ThemeIcon dark={theme === "dark"} />
+              <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
+            </button>
           </div>
         </div>
       </nav>
