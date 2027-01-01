@@ -6169,3 +6169,327 @@ line-height: 1.8;
     width: 100%;
   }
 }
+
+/* =========================================================
+   PAJARA — FINAL VISUAL REFINEMENT
+   Floating Liquid Glass · Responsive · Founder Skills
+========================================================= */
+
+.pajara-site {
+  --home-glass: rgba(255, 254, 250, 0.76);
+  --home-glass-border: rgba(255, 255, 255, 0.72);
+  --home-glass-shadow: 0 14px 42px rgba(28, 55, 37, 0.11);
+}
+
+/* Floating navigation */
+.pajara-site > .pajara-nav {
+  position: sticky;
+  top: 12px;
+  z-index: 1000;
+  width: min(1160px, calc(100% - 32px));
+  margin: 12px auto 0;
+  overflow: visible;
+  border: 1px solid var(--home-glass-border);
+  border-radius: 22px;
+  background: var(--home-glass);
+  box-shadow: var(--home-glass-shadow);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.pajara-site .pajara-navbar-inner {
+  min-height: 72px;
+  gap: 22px;
+  padding-inline: 22px;
+}
+
+.pajara-site .pajara-navbar-logo-mark {
+  display: block;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px;
+  flex: 0 0 40px;
+  padding: 3px;
+  object-fit: contain;
+  border: 1px solid rgba(33, 77, 50, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.pajara-site .pajara-brand-name {
+  color: var(--home-green);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.45px;
+}
+
+.pajara-site .pajara-nav-menu {
+  gap: clamp(14px, 2vw, 25px);
+}
+
+.pajara-site .pajara-nav-menu > a {
+  color: #465349;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pajara-site .pajara-nav-menu > .pajara-nav-button {
+  padding: 11px 17px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2f6b45, #214d32);
+  box-shadow: 0 5px 14px rgba(33, 77, 50, 0.16);
+}
+
+.pajara-site .pajara-menu-toggle {
+  border: 1px solid rgba(33, 77, 50, 0.12);
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 4px 14px rgba(33, 77, 50, 0.06);
+}
+
+/* Consistent typography and section rhythm */
+.pajara-site .pajara-container {
+  width: min(1160px, calc(100% - 56px));
+}
+
+.pajara-site .pajara-section {
+  padding-block: clamp(68px, 8vw, 104px);
+}
+
+.pajara-site .pajara-section-heading {
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+
+.pajara-site p {
+  text-wrap: pretty;
+}
+
+.pajara-site h1,
+.pajara-site h2,
+.pajara-site h3 {
+  text-wrap: balance;
+}
+
+/* Refined glass surfaces */
+.pajara-site .pajara-hero-card,
+.pajara-site .pajara-service-card,
+.pajara-site .pajara-founder-card {
+  border-color: rgba(255, 255, 255, 0.78);
+  background-color: rgba(255, 255, 255, 0.66);
+  box-shadow:
+    0 18px 48px rgba(33, 77, 50, 0.075),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+.pajara-site .pajara-service-card {
+  border-radius: 20px;
+}
+
+.pajara-site .pajara-founder-card {
+  padding: clamp(25px, 4vw, 46px);
+  border-radius: 24px;
+}
+
+/* Founder profile and skills */
+.pajara-site .pajara-founder-info {
+  gap: 0 28px;
+  margin-top: 27px;
+}
+
+.pajara-site .pajara-founder-info > div {
+  min-width: 0;
+}
+
+.pajara-site .pajara-founder-info strong {
+  overflow-wrap: anywhere;
+}
+
+.pajara-site .pajara-founder-skills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 22px;
+}
+
+.pajara-site .pajara-founder-skill-group {
+  min-width: 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--home-line);
+}
+
+.pajara-site .pajara-founder-skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.pajara-site .pajara-founder-skill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 7px 11px;
+  border: 1px solid rgba(47, 107, 69, 0.12);
+  border-radius: 999px;
+  background: rgba(247, 244, 238, 0.78);
+  color: #405344;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Buttons */
+.pajara-site .pajara-button,
+.pajara-site .pajara-nav-button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pajara-site .pajara-button:focus-visible,
+.pajara-site a:focus-visible,
+.pajara-site button:focus-visible {
+  outline: 3px solid rgba(47, 107, 69, 0.32);
+  outline-offset: 4px;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .pajara-site > .pajara-nav {
+    width: calc(100% - 28px);
+  }
+
+  .pajara-site .pajara-navbar-inner {
+    padding-inline: 17px;
+  }
+
+  .pajara-site .pajara-nav-menu {
+    gap: 13px;
+  }
+
+  .pajara-site .pajara-nav-menu > a {
+    font-size: 10px;
+  }
+
+  .pajara-site .pajara-nav-menu > .pajara-nav-button {
+    padding: 10px 13px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 680px) {
+  .pajara-site > .pajara-nav {
+    top: 8px;
+    width: calc(100% - 20px);
+    margin-top: 8px;
+    border-radius: 18px;
+  }
+
+  .pajara-site .pajara-navbar-inner {
+    min-height: 64px;
+    padding-inline: 13px;
+    gap: 12px;
+  }
+
+  .pajara-site .pajara-navbar-logo-mark {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px;
+    flex-basis: 36px;
+    border-radius: 10px;
+  }
+
+  .pajara-site .pajara-brand {
+    gap: 9px;
+  }
+
+  .pajara-site .pajara-brand-name {
+    font-size: 17px;
+  }
+
+  .pajara-site .pajara-nav-menu {
+    top: calc(100% + 9px);
+    left: 0;
+    right: 0;
+    display: none;
+    gap: 0;
+    padding: 10px 16px 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    border-radius: 17px;
+    background: rgba(255, 254, 250, 0.94);
+    box-shadow: 0 18px 42px rgba(28, 55, 37, 0.14);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+  }
+
+  .pajara-site .pajara-nav-menu.is-open {
+    display: flex;
+  }
+
+  .pajara-site .pajara-nav-menu > a {
+    padding: 13px 5px;
+    border-bottom: 1px solid rgba(33, 77, 50, 0.09);
+    color: #405044;
+    font-size: 12px;
+  }
+
+  .pajara-site .pajara-nav-menu > .pajara-nav-button {
+    margin-top: 12px;
+    padding: 13px 16px;
+    border: 0;
+    border-radius: 999px;
+    text-align: center;
+  }
+
+  .pajara-site .pajara-founder-skills {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .pajara-site .pajara-founder-info {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .pajara-site .pajara-founder-card {
+    padding: 25px 21px;
+  }
+
+  .pajara-site .pajara-section {
+    padding-block: 66px;
+  }
+
+  .pajara-site .pajara-container {
+    width: min(100% - 36px, 520px);
+  }
+}
+
+@media (max-width: 380px) {
+  .pajara-site .pajara-brand-name {
+    font-size: 15px;
+  }
+
+  .pajara-site .pajara-navbar-inner {
+    padding-inline: 10px;
+  }
+
+  .pajara-site .pajara-founder-skill {
+    font-size: 9px;
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .pajara-site *,
+  .pajara-site *::before,
+  .pajara-site *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
