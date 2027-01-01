@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -5,7 +6,7 @@ import Link from "next/link";
 import "./globals.css";
 
 const customerWeb = "https://pajara-customer.pajarastd.workers.dev/";
-const logo = "/755809946_17926162029385149_3739923459439876817_n.jpg";
+const logo = "/755809946_1792613029385149_3739923459439876817_n.jpg";
 
 const graphicServices = [
   {
@@ -126,6 +127,26 @@ const packages = [
     ],
     note: "Menggunakan konsultasi dan penawaran harga khusus.",
   },
+];
+
+const designSkills = [
+  "Graphic Design",
+  "Logo & Brand Identity",
+  "Social Media Design",
+  "Layout & Typography",
+  "Visual Communication",
+];
+
+const developmentSkills = [
+  "Frontend Development",
+  "HTML",
+  "CSS",
+  "JavaScript",
+  "React",
+  "Next.js",
+  "Responsive Web Design",
+  "UI Implementation",
+  "Website Deployment",
 ];
 
 function Logo({
@@ -545,23 +566,61 @@ export default function Home() {
             <div className="pajara-founder-heading">
               <span className="pajara-founder-label">THE FOUNDER</span>
               <h3>Muhamad Rijik Rifa&apos;i</h3>
-              <p className="pajara-founder-role">Founder &amp; Designer Pajara Studio</p>
+              <p className="pajara-founder-role">
+                Founder Pajara Studio · Graphic Designer · Web Developer
+              </p>
             </div>
+
             <div className="pajara-founder-info">
               <div>
+                <span>Pendidikan</span>
+                <strong>SMK Pertiwi Cibungbulang</strong>
+              </div>
+              <div>
                 <span>Bidang</span>
-                <strong>Graphic Design &amp; Digital Development</strong>
+                <strong>Graphic Design &amp; Web Development</strong>
               </div>
               <div>
                 <span>Fokus</span>
-                <strong>Desain, teknologi, dan pengembangan solusi digital.</strong>
+                <strong>
+                  Desain, teknologi, dan pengembangan solusi digital.
+                </strong>
               </div>
               <div>
                 <span>Pendekatan</span>
-                <strong>Menggabungkan karakter visual, fungsi, dan tujuan.</strong>
+                <strong>
+                  Menggabungkan karakter visual, fungsi, dan tujuan.
+                </strong>
               </div>
             </div>
-            <div className="pajara-founder-signature">“Desain yang punya arah.”</div>
+
+            <div className="pajara-founder-skills">
+              <div className="pajara-founder-skill-group">
+                <span className="pajara-founder-label">GRAPHIC DESIGN</span>
+                <div className="pajara-founder-skill-list">
+                  {designSkills.map((skill) => (
+                    <span key={skill} className="pajara-founder-skill">
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pajara-founder-skill-group">
+                <span className="pajara-founder-label">WEB DEVELOPMENT</span>
+                <div className="pajara-founder-skill-list">
+                  {developmentSkills.map((skill) => (
+                    <span key={skill} className="pajara-founder-skill">
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="pajara-founder-signature">
+              “Desain yang punya arah.”
+            </div>
           </div>
         </div>
       </section>
