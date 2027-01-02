@@ -1,12 +1,43 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
+import { useCallback, useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
+import { Vector3 } from "three";
+
+type CameraTransitionProps = {
+  started: boolean;
+  onComplete: () => void;
+};
+
+function CameraTransition({ started, onComplete }: CameraTransitionProps) {
+  const elapsed = useRef(0);
+  const completed = useRef(false);
+  const from = useRef(new Vector3(7.2, 4.1, 7.4));
+  const to = useRef(new Vector3(3.65, 2.55, 4.25));
+
+  useFrame(({ camera }, delta) => {
+    if (!started || completed.current) return;
+
+    elapsed.current = Math.min(elapsed.current + delta, 2.2);
+    const progress = elapsed.current / 2.2;
+    const eased = progress * progress * (3 - 2 * progress);
+
+    camera.position.lerpVectors(from.current, to.current, eased);
+    camera.lookAt(0, 0.9, -0.25);
+
+    if (progress >= 1) {
+      completed.current = true;
+      onComplete();
+    }
+  });
+
+  return null;
+}
 
 function Room() {
   return (
     <group>
-      {/* Floor */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.04, 0]}
@@ -16,31 +47,26 @@ function Room() {
         <meshStandardMaterial color="#b99b78" roughness={0.82} />
       </mesh>
 
-      {/* Back wall */}
       <mesh position={[0, 1.5, -2]} receiveShadow>
         <boxGeometry args={[5, 3, 0.12]} />
         <meshStandardMaterial color="#e9e1d5" roughness={0.92} />
       </mesh>
 
-      {/* Left wall */}
       <mesh position={[-2.5, 1.5, 0]} receiveShadow>
         <boxGeometry args={[0.12, 3, 4]} />
         <meshStandardMaterial color="#ded4c5" roughness={0.92} />
       </mesh>
 
-      {/* Right wall */}
       <mesh position={[2.5, 1.5, 0]} receiveShadow>
         <boxGeometry args={[0.12, 3, 4]} />
         <meshStandardMaterial color="#e5dccf" roughness={0.92} />
       </mesh>
 
-      {/* Ceiling */}
       <mesh position={[0, 3.02, 0]}>
         <boxGeometry args={[5, 0.08, 4]} />
         <meshStandardMaterial color="#f5f1e9" roughness={1} />
       </mesh>
 
-      {/* Window frame on the left wall */}
       <group position={[-2.425, 1.72, -0.15]} rotation={[0, Math.PI / 2, 0]}>
         <mesh>
           <boxGeometry args={[1.65, 1.25, 0.055]} />
@@ -66,7 +92,6 @@ function Room() {
         </mesh>
       </group>
 
-      {/* Baseboards */}
       <mesh position={[0, 0.08, -1.925]}>
         <boxGeometry args={[5, 0.16, 0.08]} />
         <meshStandardMaterial color="#80664d" roughness={0.7} />
@@ -82,27 +107,24 @@ function Room() {
 function Desk() {
   return (
     <group position={[0, 0, -0.25]}>
-      {/* Desktop */}
       <mesh position={[0, 0.82, 0]} castShadow receiveShadow>
         <boxGeometry args={[2.05, 0.12, 0.92]} />
         <meshStandardMaterial color="#76543b" roughness={0.48} />
       </mesh>
 
-      {/* Desk legs */}
       {([-0.88, 0.88] as const).map((x) =>
         ([-0.34, 0.34] as const).map((z) => (
-          <mesh
-            key={`${x}-${z}`}
-            position={[x, 0.4, z]}
-            castShadow
-          >
+          <mesh key={`${x}-${z}`} position={[x, 0.4, z]} castShadow>
             <boxGeometry args={[0.075, 0.8, 0.075]} />
-            <meshStandardMaterial color="#343a32" metalness={0.35} roughness={0.55} />
+            <meshStandardMaterial
+              color="#343a32"
+              metalness={0.35}
+              roughness={0.55}
+            />
           </mesh>
         )),
       )}
 
-      {/* Monitor stand */}
       <mesh position={[0.42, 0.94, -0.2]} castShadow>
         <boxGeometry args={[0.34, 0.08, 0.24]} />
         <meshStandardMaterial color="#343a32" roughness={0.4} />
@@ -112,7 +134,6 @@ function Desk() {
         <meshStandardMaterial color="#343a32" roughness={0.4} />
       </mesh>
 
-      {/* Secondary monitor */}
       <mesh position={[0.42, 1.48, -0.2]} castShadow>
         <boxGeometry args={[0.98, 0.66, 0.075]} />
         <meshStandardMaterial color="#252b28" roughness={0.35} />
@@ -127,15 +148,25 @@ function Desk() {
         />
       </mesh>
 
-      {/* Laptop base */}
       <mesh position={[-0.42, 0.91, 0.1]} rotation={[-0.04, 0, 0]} castShadow>
         <boxGeometry args={[0.62, 0.035, 0.42]} />
-        <meshStandardMaterial color="#9b9d98" metalness={0.72} roughness={0.28} />
+        <meshStandardMaterial
+          color="#9b9d98"
+          metalness={0.72}
+          roughness={0.28}
+        />
       </mesh>
-      {/* Laptop screen */}
-      <mesh position={[-0.42, 1.16, -0.085]} rotation={[-0.12, 0, 0]} castShadow>
+      <mesh
+        position={[-0.42, 1.16, -0.085]}
+        rotation={[-0.12, 0, 0]}
+        castShadow
+      >
         <boxGeometry args={[0.62, 0.48, 0.035]} />
-        <meshStandardMaterial color="#303632" metalness={0.45} roughness={0.32} />
+        <meshStandardMaterial
+          color="#303632"
+          metalness={0.45}
+          roughness={0.32}
+        />
       </mesh>
       <mesh position={[-0.42, 1.16, -0.063]} rotation={[-0.12, 0, 0]}>
         <boxGeometry args={[0.55, 0.405, 0.008]} />
@@ -147,7 +178,6 @@ function Desk() {
         />
       </mesh>
 
-      {/* Desk accessories */}
       <mesh position={[-0.82, 0.92, -0.22]} castShadow>
         <boxGeometry args={[0.28, 0.055, 0.2]} />
         <meshStandardMaterial color="#e8e0d3" roughness={0.9} />
@@ -180,7 +210,6 @@ function Shelf() {
         </mesh>
       ))}
 
-      {/* Books and storage boxes */}
       <mesh position={[-0.16, 0.62, 0]} castShadow>
         <boxGeometry args={[0.2, 0.48, 0.25]} />
         <meshStandardMaterial color="#315c43" roughness={0.8} />
@@ -218,11 +247,19 @@ function Chair() {
       </mesh>
       <mesh position={[0, 0.25, 0]} castShadow>
         <cylinderGeometry args={[0.055, 0.055, 0.5, 16]} />
-        <meshStandardMaterial color="#565b55" metalness={0.5} roughness={0.4} />
+        <meshStandardMaterial
+          color="#565b55"
+          metalness={0.5}
+          roughness={0.4}
+        />
       </mesh>
       <mesh position={[0, 0.06, 0]} castShadow>
         <cylinderGeometry args={[0.32, 0.32, 0.06, 24]} />
-        <meshStandardMaterial color="#565b55" metalness={0.55} roughness={0.45} />
+        <meshStandardMaterial
+          color="#565b55"
+          metalness={0.55}
+          roughness={0.45}
+        />
       </mesh>
     </group>
   );
@@ -231,7 +268,6 @@ function Chair() {
 function WallDecor() {
   return (
     <group>
-      {/* Main framed Pajara identity placeholder */}
       <mesh position={[0, 2.28, -1.91]} castShadow>
         <boxGeometry args={[1.25, 0.48, 0.055]} />
         <meshStandardMaterial color="#6f563f" roughness={0.65} />
@@ -241,7 +277,6 @@ function WallDecor() {
         <meshStandardMaterial color="#f4efe5" roughness={0.9} />
       </mesh>
 
-      {/* Small framed certificates */}
       {([-1.45, 1.45] as const).map((x) => (
         <group key={x} position={[x, 2.18, -1.91]}>
           <mesh castShadow>
@@ -258,7 +293,13 @@ function WallDecor() {
   );
 }
 
-function StudioScene() {
+function StudioScene({
+  started,
+  onTransitionComplete,
+}: {
+  started: boolean;
+  onTransitionComplete: () => void;
+}) {
   return (
     <>
       <color attach="background" args={["#d8d0c3"]} />
@@ -276,47 +317,173 @@ function StudioScene() {
         shadow-camera-top={6}
         shadow-camera-bottom={-6}
       />
-      <pointLight position={[-1.9, 2.2, -0.2]} intensity={0.65} color="#f4d8ad" />
+      <pointLight
+        position={[-1.9, 2.2, -0.2]}
+        intensity={0.65}
+        color="#f4d8ad"
+      />
 
       <Room />
       <Desk />
       <Shelf />
       <Chair />
       <WallDecor />
-
       <Environment preset="apartment" />
+
+      <CameraTransition
+        started={started}
+        onComplete={onTransitionComplete}
+      />
     </>
   );
 }
 
 export default function WorkspaceScene() {
+  const [started, setStarted] = useState(false);
+  const [transitionComplete, setTransitionComplete] = useState(false);
+
+  const handleTransitionComplete = useCallback(() => {
+    setTransitionComplete(true);
+  }, []);
+
   return (
-    <div
+    <section
+      aria-label="Ruang kreatif Pajara Studio"
       style={{
+        position: "relative",
         width: "100%",
-        height: "100%",
-        minHeight: "560px",
+        height: "100vh",
+        minHeight: "600px",
         overflow: "hidden",
         background: "#d8d0c3",
       }}
     >
-      <Canvas
-        shadows
-        dpr={[1, 1.5]}
-        camera={{
-          position: [7.2, 4.1, 7.4],
-          fov: 43,
-          near: 0.1,
-          far: 50,
-        }}
-        gl={{
-          antialias: true,
-          alpha: false,
-          powerPreference: "high-performance",
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          filter: started ? "blur(0px)" : "blur(5px)",
+          transform: started ? "scale(1)" : "scale(1.025)",
+          transition: "filter 2.2s ease, transform 2.2s ease",
         }}
       >
-        <StudioScene />
-      </Canvas>
-    </div>
+        <Canvas
+          shadows
+          dpr={[1, 1.5]}
+          camera={{
+            position: [7.2, 4.1, 7.4],
+            fov: 43,
+            near: 0.1,
+            far: 50,
+          }}
+          gl={{
+            antialias: true,
+            alpha: false,
+            powerPreference: "high-performance",
+          }}
+        >
+          <StudioScene
+            started={started}
+            onTransitionComplete={handleTransitionComplete}
+          />
+        </Canvas>
+      </div>
+
+      <div
+        aria-hidden={transitionComplete}
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 2,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "28px",
+          color: "#f8f5ed",
+          textAlign: "center",
+          background:
+            "linear-gradient(135deg, rgba(20,35,27,.72), rgba(32,48,38,.48))",
+          backdropFilter: "blur(9px)",
+          WebkitBackdropFilter: "blur(9px)",
+          opacity: transitionComplete ? 0 : 1,
+          visibility: transitionComplete ? "hidden" : "visible",
+          transition: "opacity .7s ease, visibility .7s ease",
+          pointerEvents: transitionComplete ? "none" : "auto",
+        }}
+      >
+        <div style={{ width: "min(620px, 100%)" }}>
+          <p
+            style={{
+              margin: "0 0 18px",
+              fontSize: "11px",
+              fontWeight: 700,
+              letterSpacing: ".28em",
+              textTransform: "uppercase",
+              color: "#d7c5a8",
+            }}
+          >
+            Creative Design & Digital Development
+          </p>
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: "Georgia, serif",
+              fontSize: "clamp(38px, 7vw, 76px)",
+              fontWeight: 400,
+              lineHeight: 1.08,
+              letterSpacing: "-.045em",
+            }}
+          >
+            Selamat datang
+            <br />
+            di ruang kreatif Pajara.
+          </h1>
+          <p
+            style={{
+              maxWidth: "460px",
+              margin: "22px auto 30px",
+              color: "rgba(248,245,237,.82)",
+              fontSize: "15px",
+              lineHeight: 1.8,
+            }}
+          >
+            Sebuah ruang untuk mengenal karya, layanan, dan perjalanan Pajara
+            Studio.
+          </p>
+          <button
+            type="button"
+            onClick={() => setStarted(true)}
+            disabled={started}
+            style={{
+              minHeight: "52px",
+              padding: "0 30px",
+              border: "1px solid rgba(255,255,255,.55)",
+              borderRadius: "999px",
+              color: "#243b2d",
+              background: "#f5f0e6",
+              fontSize: "13px",
+              fontWeight: 700,
+              letterSpacing: ".04em",
+              cursor: started ? "default" : "pointer",
+              opacity: started ? 0.75 : 1,
+              transition: "background .2s ease, transform .2s ease",
+            }}
+          >
+            {started ? "Memasuki ruang..." : "Gas Jelajahi"}
+          </button>
+          <p
+            style={{
+              margin: "18px 0 0",
+              color: "rgba(248,245,237,.58)",
+              fontSize: "10px",
+              letterSpacing: ".16em",
+              textTransform: "uppercase",
+            }}
+          >
+            Berakar di Tanah Pasundan
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
