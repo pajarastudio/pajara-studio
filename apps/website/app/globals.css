@@ -6708,3 +6708,51 @@ line-height: 1.8;
     border-radius: 12px;
   }
 }
+
+/* =========================================
+   PAJARA STUDIO — EDITORIAL DESIGN TOKENS
+   Visual Foundation · 2027
+========================================= */
+
+:root {
+  --green: #2f6b45;
+  --green-dark: #214d32;
+  --green-deep: #183b27;
+
+  --brown: #8a6a4a;
+
+  --cream: #f7f7f4;
+  --cream-dark: #e5eae5;
+  --white: #ffffff;
+
+  --text: #252925;
+  --muted: #69736b;
+  --line: #e1e7e0;
+
+  --shadow-sm: 0 8px 28px rgba(33, 77, 50, 0.045);
+  --shadow-md: 0 20px 55px rgba(33, 77, 50, 0.085);
+
+  --radius: 24px;
+  --container: 1240px;
+}
+
+/* DARK MODE */
+
+.pajara-site[data-theme="dark"] {
+  --green: #8fbd9a;
+  --green-dark: #b7d9bd;
+  --green-deep: #d4e8d7;
+
+  --brown: #d0ad87;
+
+  --cream: #111914;
+  --cream-dark: #19231c;
+  --white: #202b23;
+
+  --text: #edf2ed;
+  --muted: #aeb9b0;
+  --line: rgba(218, 231, 220, 0.13);
+
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --shadow-md: 0 20px 55px rgba(0, 0, 0, 0.28);
+}
