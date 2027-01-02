@@ -1,0 +1,43 @@
+
+name: Check Website Dependencies
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-dependencies:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.12.1 --activate
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile --ignore-scripts
+
+      - name: Check website dependencies
+        run: |
+          echo "=== NEXT.JS ==="
+          pnpm --filter @pajara/website exec next --version
+
+          echo "=== REACT ==="
+          pnpm --filter @pajara/website exec node -p "require('react/package.json').version"
+
+          echo "=== REACT DOM ==="
+          pnpm --filter @pajara/website exec node -p "require('react-dom/package.json').version"
+
+          echo "=== THREE.JS ==="
+          pnpm --filter @pajara/website list three @react-three/fiber @react-three/drei --depth 0
