@@ -1,11 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import "./globals.css";
 
 const customerWeb = "https://pajara-customer.pajarastd.workers.dev/";
 const logo = "/icon-192.png";
+
+const WorkspaceScene = dynamic(
+  () => import("./components/workspace/WorkspaceScene"),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-label="Memuat ruang kreatif Pajara"
+        style={{
+          width: "100%",
+          height: "100vh",
+          minHeight: "600px",
+          background: "#d8d0c3",
+        }}
+      />
+    ),
+  }
+);
 
 const graphicServices = [
   {
@@ -253,6 +272,8 @@ export default function Home() {
 
   return (
     <main className="pajara-site pajara-home-v3" data-theme={theme}>
+      <WorkspaceScene />
+
       <nav className="pajara-nav" aria-label="Navigasi utama">
         <div className="pajara-container pajara-navbar-inner">
           <a href="#home" className="pajara-brand" onClick={closeMenu}>
